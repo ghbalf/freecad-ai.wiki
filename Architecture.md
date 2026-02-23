@@ -94,6 +94,8 @@ freecad-ai/
 
 ### User Message to Model Response
 
+![Data flow from user message to model response](images/data-flow.svg)
+
 ```
 User types message
         |
@@ -128,6 +130,8 @@ ChatDockWidget._send_message()
 ```
 
 ### Agentic Tool Loop
+
+![Agentic tool loop diagram](images/agentic-tool-loop.svg)
 
 ```
 _tool_loop(client):

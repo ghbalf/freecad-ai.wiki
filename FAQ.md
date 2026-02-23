@@ -114,6 +114,8 @@ This is fixed in the latest version. The pocket tool now auto-detects direction 
 
 **If you still see this:** make sure your pocket sketch is placed at the correct offset. For an enclosure with height H and wall thickness T:
 
+![Pocket offset diagram: z=0 vs z=H](images/pocket-offset.svg)
+
 - Sketch at `offset=H` (top face) -- pocket cuts downward (correct, leaves floor at bottom)
 - Sketch at `offset=0` (bottom face) -- pocket cuts upward (wrong, no floor)
 

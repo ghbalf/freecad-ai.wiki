@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="a" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#475569"/>
+    </marker>
+    <marker id="a-up" markerWidth="8" markerHeight="6" refX="0" refY="3" orient="auto">
+      <polygon points="8 0, 0 3, 8 6" fill="#475569"/>
+    </marker>
+    <filter id="s" x="-2%" y="-2%" width="104%" height="108%">
+      <feDropShadow dx="1" dy="1" stdDeviation="1.5" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect width="800" height="560" fill="#f8fafc" rx="8"/>
+  <text x="400" y="30" text-anchor="middle" font-size="18" font-weight="bold" fill="#1e293b">Enclosure Cross-Section Anatomy</text>
+  <text x="400" y="48" text-anchor="middle" font-size="11" fill="#64748b">Side view showing all structural features of a snap-fit enclosure</text>
+
+  <!-- ===== LID (top) ===== -->
+  <!-- Lid outer shell -->
+  <rect x="140" y="80" width="440" height="55" rx="3" fill="#a5b4fc" stroke="#6366f1" stroke-width="1.5"/>
+  <!-- Lid cavity (inside) -->
+  <rect x="160" y="95" width="400" height="40" rx="2" fill="#e0e7ff" stroke="#818cf8" stroke-width="1"/>
+
+  <!-- Ridge grooves on lid (inside edges) -->
+  <rect x="160" y="115" width="12" height="20" fill="#7c3aed" opacity="0.6"/>
+  <rect x="548" y="115" width="12" height="20" fill="#7c3aed" opacity="0.6"/>
+
+  <!-- Lid label -->
+  <text x="360" y="113" text-anchor="middle" font-size="12" font-weight="600" fill="#3730a3">Lid</text>
+
+  <!-- ===== GAP between lid and base ===== -->
+  <!-- Snap tab bumps on lid (pointing down) -->
+  <rect x="230" y="135" width="16" height="10" rx="2" fill="#f59e0b" stroke="#d97706" stroke-width="1"/>
+  <rect x="474" y="135" width="16" height="10" rx="2" fill="#f59e0b" stroke="#d97706" stroke-width="1"/>
+
+  <!-- ===== BASE ===== -->
+  <!-- Base outer shell -->
+  <rect x="140" y="155" width="440" height="240" rx="3" fill="#93c5fd" stroke="#3b82f6" stroke-width="1.5"/>
+  <!-- Base cavity (pocket) -->
+  <rect x="160" y="155" width="400" height="210" rx="2" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+
+  <!-- Inner ridge on base (top inside edges) -->
+  <rect x="160" y="155" width="12" height="25" fill="#7c3aed" stroke="#6d28d9" stroke-width="0.5"/>
+  <rect x="548" y="155" width="12" height="25" fill="#7c3aed" stroke="#6d28d9" stroke-width="0.5"/>
+
+  <!-- Snap tab slots on base (inside walls) -->
+  <rect x="160" y="210" width="10" height="20" rx="2" fill="#fbbf24" stroke="#d97706" stroke-width="0.5"/>
+  <rect x="550" y="210" width="10" height="20" rx="2" fill="#fbbf24" stroke="#d97706" stroke-width="0.5"/>
+
+  <!-- Base floor -->
+  <rect x="140" y="365" width="440" height="30" rx="0" fill="#60a5fa" stroke="#3b82f6" stroke-width="1"/>
+
+  <!-- Floor label -->
+  <text x="360" y="385" text-anchor="middle" font-size="10" font-weight="600" fill="#1e3a8a">Floor (2mm wall)</text>
+
+  <!-- ===== DIMENSION ANNOTATIONS (right side) ===== -->
+
+  <!-- Total base height -->
+  <line x1="610" y1="155" x2="610" y2="395" stroke="#475569" stroke-width="1"/>
+  <line x1="582" y1="155" x2="618" y2="155" stroke="#475569" stroke-width="0.5"/>
+  <line x1="582" y1="395" x2="618" y2="395" stroke="#475569" stroke-width="0.5"/>
+  <line x1="610" y1="160" x2="610" y2="390" stroke="#475569" stroke-width="1" marker-end="url(#a)"/>
+  <line x1="610" y1="390" x2="610" y2="160" stroke="#475569" stroke-width="1" marker-end="url(#a)"/>
+  <text x="625" y="280" font-size="10" fill="#475569">Base height</text>
+  <text x="625" y="292" font-size="10" fill="#475569">(pad_sketch)</text>
+
+  <!-- Wall thickness -->
+  <line x1="140" y1="420" x2="160" y2="420" stroke="#475569" stroke-width="1"/>
+  <line x1="140" y1="416" x2="140" y2="424" stroke="#475569" stroke-width="0.5"/>
+  <line x1="160" y1="416" x2="160" y2="424" stroke="#475569" stroke-width="0.5"/>
+  <text x="150" y="436" text-anchor="middle" font-size="9" fill="#475569">Wall</text>
+  <text x="150" y="446" text-anchor="middle" font-size="9" fill="#475569">(2mm)</text>
+
+  <!-- Lid height -->
+  <line x1="610" y1="80" x2="610" y2="135" stroke="#6366f1" stroke-width="1"/>
+  <line x1="582" y1="80" x2="618" y2="80" stroke="#6366f1" stroke-width="0.5"/>
+  <line x1="582" y1="135" x2="618" y2="135" stroke="#6366f1" stroke-width="0.5"/>
+  <text x="625" y="110" font-size="10" fill="#6366f1">Lid height</text>
+
+  <!-- ===== CALLOUT LINES (left side) ===== -->
+
+  <!-- Lid callout -->
+  <line x1="135" y1="107" x2="55" y2="80" stroke="#6366f1" stroke-width="1"/>
+  <rect x="10" y="66" width="90" height="28" rx="5" fill="#e0e7ff" stroke="#6366f1" stroke-width="1" filter="url(#s)"/>
+  <text x="55" y="84" text-anchor="middle" font-size="10" font-weight="600" fill="#3730a3">Lid Shell</text>
+
+  <!-- Ridge callout -->
+  <line x1="160" y1="168" x2="55" y2="145" stroke="#7c3aed" stroke-width="1"/>
+  <rect x="10" y="131" width="90" height="28" rx="5" fill="#ede9fe" stroke="#7c3aed" stroke-width="1" filter="url(#s)"/>
+  <text x="55" y="149" text-anchor="middle" font-size="10" font-weight="600" fill="#5b21b6">Inner Ridge</text>
+
+  <!-- Snap tab callout (base) -->
+  <line x1="160" y1="220" x2="55" y2="210" stroke="#d97706" stroke-width="1"/>
+  <rect x="10" y="196" width="90" height="28" rx="5" fill="#fef3c7" stroke="#d97706" stroke-width="1" filter="url(#s)"/>
+  <text x="55" y="214" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e">Snap Tabs</text>
+
+  <!-- Cavity callout -->
+  <line x1="300" y1="280" x2="55" y2="300" stroke="#3b82f6" stroke-width="1"/>
+  <rect x="10" y="286" width="90" height="28" rx="5" fill="#dbeafe" stroke="#3b82f6" stroke-width="1" filter="url(#s)"/>
+  <text x="55" y="304" text-anchor="middle" font-size="10" font-weight="600" fill="#1e40af">Cavity</text>
+
+  <!-- Base wall callout -->
+  <line x1="140" y1="320" x2="55" y2="355" stroke="#2563eb" stroke-width="1"/>
+  <rect x="10" y="341" width="90" height="28" rx="5" fill="#bfdbfe" stroke="#2563eb" stroke-width="1" filter="url(#s)"/>
+  <text x="55" y="359" text-anchor="middle" font-size="10" font-weight="600" fill="#1e3a8a">Base Wall</text>
+
+  <!-- ===== ASSEMBLY EXPLODED VIEW ARROWS ===== -->
+  <line x1="360" y1="138" x2="360" y2="150" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2,2"/>
+  <text x="360" y="150" text-anchor="middle" font-size="8" fill="#94a3b8">gap</text>
+
+  <!-- ===== TOOL SEQUENCE (bottom) ===== -->
+  <rect x="30" y="465" width="740" height="80" rx="8" fill="#fff" stroke="#e2e8f0" stroke-width="1" filter="url(#s)"/>
+  <text x="400" y="485" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">Tool Sequence</text>
+
+  <!-- Step boxes -->
+  <rect x="45" y="496" width="90" height="36" rx="5" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
+  <text x="90" y="511" text-anchor="middle" font-size="9" font-weight="600" fill="#1e40af">1. create_body</text>
+  <text x="90" y="523" text-anchor="middle" font-size="8" fill="#3b82f6">Base body</text>
+
+  <text x="142" y="516" font-size="11" fill="#94a3b8">&#8594;</text>
+
+  <rect x="152" y="496" width="80" height="36" rx="5" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
+  <text x="192" y="511" text-anchor="middle" font-size="9" font-weight="600" fill="#1e40af">2. pad</text>
+  <text x="192" y="523" text-anchor="middle" font-size="8" fill="#3b82f6">Solid block</text>
+
+  <text x="239" y="516" font-size="11" fill="#94a3b8">&#8594;</text>
+
+  <rect x="249" y="496" width="80" height="36" rx="5" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
+  <text x="289" y="511" text-anchor="middle" font-size="9" font-weight="600" fill="#1e40af">3. pocket</text>
+  <text x="289" y="523" text-anchor="middle" font-size="8" fill="#3b82f6">Hollow out</text>
+
+  <text x="336" y="516" font-size="11" fill="#94a3b8">&#8594;</text>
+
+  <rect x="346" y="496" width="80" height="36" rx="5" fill="#e0e7ff" stroke="#6366f1" stroke-width="1"/>
+  <text x="386" y="511" text-anchor="middle" font-size="9" font-weight="600" fill="#3730a3">4. lid</text>
+  <text x="386" y="523" text-anchor="middle" font-size="8" fill="#6366f1">Copy + offset</text>
+
+  <text x="433" y="516" font-size="11" fill="#94a3b8">&#8594;</text>
+
+  <rect x="443" y="496" width="80" height="36" rx="5" fill="#ede9fe" stroke="#7c3aed" stroke-width="1"/>
+  <text x="483" y="511" text-anchor="middle" font-size="9" font-weight="600" fill="#5b21b6">5. ridge</text>
+  <text x="483" y="523" text-anchor="middle" font-size="8" fill="#7c3aed">Alignment lip</text>
+
+  <text x="530" y="516" font-size="11" fill="#94a3b8">&#8594;</text>
+
+  <rect x="540" y="496" width="90" height="36" rx="5" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+  <text x="585" y="511" text-anchor="middle" font-size="9" font-weight="600" fill="#92400e">6. snap_tabs</text>
+  <text x="585" y="523" text-anchor="middle" font-size="8" fill="#d97706">Click-fit clips</text>
+
+  <text x="637" y="516" font-size="11" fill="#94a3b8">&#8594;</text>
+
+  <rect x="647" y="496" width="110" height="36" rx="5" fill="#dcfce7" stroke="#22c55e" stroke-width="1"/>
+  <text x="702" y="511" text-anchor="middle" font-size="9" font-weight="600" fill="#166534">7. export_model</text>
+  <text x="702" y="523" text-anchor="middle" font-size="8" fill="#22c55e">STEP / STL</text>
+
+  <!-- Legend -->
+  <rect x="30" y="406" width="365" height="48" rx="6" fill="#fff" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="50" y="424" font-size="10" font-weight="600" fill="#334155">Legend</text>
+  <rect x="50" y="432" width="10" height="10" rx="2" fill="#93c5fd" stroke="#3b82f6" stroke-width="1"/>
+  <text x="66" y="441" font-size="9" fill="#475569">Base</text>
+  <rect x="105" y="432" width="10" height="10" rx="2" fill="#a5b4fc" stroke="#6366f1" stroke-width="1"/>
+  <text x="121" y="441" font-size="9" fill="#475569">Lid</text>
+  <rect x="150" y="432" width="10" height="10" rx="2" fill="#7c3aed" opacity="0.6"/>
+  <text x="166" y="441" font-size="9" fill="#475569">Inner Ridge</text>
+  <rect x="232" y="432" width="10" height="10" rx="2" fill="#fbbf24" stroke="#d97706" stroke-width="1"/>
+  <text x="248" y="441" font-size="9" fill="#475569">Snap Tabs</text>
+  <rect x="314" y="432" width="10" height="10" rx="2" fill="#dbeafe" stroke="#60a5fa" stroke-width="1"/>
+  <text x="330" y="441" font-size="9" fill="#475569">Cavity</text>
+</svg>

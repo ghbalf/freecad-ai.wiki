@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#3b82f6"/>
+    </marker>
+    <filter id="shadow" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="1" dy="2" stdDeviation="2" flood-opacity="0.1"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="900" height="520" fill="#f8fafc" rx="8"/>
+
+  <!-- Title -->
+  <text x="450" y="32" text-anchor="middle" font-size="18" font-weight="bold" fill="#1e293b">User Message to Model Response</text>
+
+  <!-- Row 1: User Input -->
+  <rect x="50" y="55" width="140" height="50" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="120" y="75" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">User</text>
+  <text x="120" y="91" text-anchor="middle" font-size="10" fill="#3b82f6">Types message</text>
+
+  <line x1="190" y1="80" x2="240" y2="80" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="245" y="55" width="160" height="50" rx="8" fill="#fff" stroke="#94a3b8" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="325" y="75" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">ChatDockWidget</text>
+  <text x="325" y="91" text-anchor="middle" font-size="10" fill="#64748b">_on_send_clicked()</text>
+
+  <line x1="405" y1="80" x2="455" y2="80" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="460" y="55" width="140" height="50" rx="8" fill="#fff" stroke="#94a3b8" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="530" y="75" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">Skill Check</text>
+  <text x="530" y="91" text-anchor="middle" font-size="10" fill="#64748b">match_command()</text>
+
+  <line x1="600" y1="80" x2="650" y2="80" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="655" y="55" width="190" height="50" rx="8" fill="#fff" stroke="#94a3b8" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="750" y="75" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">System Prompt Build</text>
+  <text x="750" y="91" text-anchor="middle" font-size="10" fill="#64748b">context + skills + AGENTS.md</text>
+
+  <!-- Arrow down from prompt build -->
+  <line x1="750" y1="105" x2="750" y2="145" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Row 2: LLM Call -->
+  <rect x="615" y="150" width="260" height="50" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="745" y="170" text-anchor="middle" font-size="11" font-weight="600" fill="#92400e">LLMWorker Thread</text>
+  <text x="745" y="186" text-anchor="middle" font-size="10" fill="#b45309">HTTP POST to provider API</text>
+
+  <!-- Arrow down -->
+  <line x1="745" y1="200" x2="745" y2="240" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Row 3: SSE Streaming -->
+  <rect x="615" y="245" width="260" height="50" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="745" y="265" text-anchor="middle" font-size="11" font-weight="600" fill="#92400e">SSE Stream Response</text>
+  <text x="745" y="281" text-anchor="middle" font-size="10" fill="#b45309">Emit deltas via signals</text>
+
+  <!-- Arrow left to decision -->
+  <line x1="615" y1="270" x2="520" y2="270" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Decision diamond -->
+  <polygon points="450,270 500,245 550,270 500,295" fill="#fff" stroke="#8b5cf6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="500" y="267" text-anchor="middle" font-size="10" font-weight="600" fill="#6d28d9">Tool</text>
+  <text x="500" y="279" text-anchor="middle" font-size="10" font-weight="600" fill="#6d28d9">calls?</text>
+
+  <!-- No branch - down to display -->
+  <line x1="500" y1="295" x2="500" y2="340" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="512" y="320" font-size="10" fill="#64748b">No</text>
+
+  <rect x="410" y="345" width="180" height="50" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="500" y="365" text-anchor="middle" font-size="11" font-weight="600" fill="#166534">Display Response</text>
+  <text x="500" y="381" text-anchor="middle" font-size="10" fill="#16a34a">Update chat UI</text>
+
+  <!-- Yes branch - left to tool execution -->
+  <line x1="450" y1="270" x2="355" y2="270" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <text x="400" y="263" font-size="10" fill="#3b82f6" font-weight="600">Yes</text>
+
+  <!-- Agentic loop box -->
+  <rect x="55" y="215" width="295" height="170" rx="10" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="6,3"/>
+  <text x="202" y="235" text-anchor="middle" font-size="11" font-weight="700" fill="#1e40af">Agentic Tool Loop (max 30 turns)</text>
+
+  <rect x="75" y="248" width="180" height="45" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="165" y="266" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">Execute Tool</text>
+  <text x="165" y="280" text-anchor="middle" font-size="10" fill="#3b82f6">Main thread (undo txn)</text>
+
+  <line x1="165" y1="293" x2="165" y2="318" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+
+  <rect x="75" y="322" width="180" height="45" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="165" y="340" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">Append Result</text>
+  <text x="165" y="354" text-anchor="middle" font-size="10" fill="#3b82f6">Send back to LLM</text>
+
+  <!-- Loop arrow back up -->
+  <path d="M 255,344 L 310,344 L 310,270 L 275,270" fill="none" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrow-blue)"/>
+  <text x="322" y="308" font-size="9" fill="#3b82f6" transform="rotate(-90, 322, 308)">loop</text>
+
+  <!-- Arrow from loop exit to display -->
+  <line x1="350" y1="370" x2="408" y2="370" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="372" y="363" font-size="9" fill="#64748b">done</text>
+
+  <!-- Save to conversation -->
+  <line x1="500" y1="395" x2="500" y2="430" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="390" y="435" width="220" height="50" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="500" y="455" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">Conversation.save()</text>
+  <text x="500" y="471" text-anchor="middle" font-size="10" fill="#64748b">Auto-persist to disk</text>
+
+  <!-- Legend -->
+  <rect x="55" y="440" width="12" height="12" rx="2" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
+  <text x="72" y="451" font-size="9" fill="#475569">User/UI</text>
+  <rect x="130" y="440" width="12" height="12" rx="2" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="147" y="451" font-size="9" fill="#475569">LLM</text>
+  <rect x="185" y="440" width="12" height="12" rx="2" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+  <text x="202" y="451" font-size="9" fill="#475569">Tool Loop</text>
+  <rect x="260" y="440" width="12" height="12" rx="2" fill="#dcfce7" stroke="#22c55e" stroke-width="1"/>
+  <text x="277" y="451" font-size="9" fill="#475569">Output</text>
+</svg>

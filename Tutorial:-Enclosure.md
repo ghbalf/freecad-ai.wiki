@@ -74,6 +74,8 @@ The block becomes a hollow box with 2 mm walls and a 2 mm floor at the bottom. T
 
 **Why offset=30?** Placing the pocket sketch at z=0 and cutting upward would leave no floor. By starting from the top and cutting down, the bottom 2 mm remains solid. See [[FAQ]] for more on pocket direction.
 
+![Pocket offset: sketch at z=0 vs z=H](images/pocket-offset.svg)
+
 #### 3d. Create the lid
 
 ```
@@ -152,6 +154,8 @@ Export EnclosureBase to /tmp/base.stl and EnclosureLid to /tmp/lid.stl
 STEP is preferred if your slicer supports it, because it preserves curved surfaces exactly.
 
 ## Enclosure Anatomy
+
+![Enclosure cross-section anatomy](images/enclosure-anatomy.svg)
 
 | Part | Description |
 |------|-------------|
