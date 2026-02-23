@@ -4,7 +4,7 @@
 
 FreeCAD AI is a workbench that adds an AI chat assistant to [FreeCAD](https://www.freecad.org/). Describe what you want to build in plain language and the assistant creates 3D models using structured tool calls or generated Python code. It supports multiple LLM providers, reusable skills, and project-level instructions -- all with zero external Python dependencies.
 
-![FreeCAD AI workbench overview](images/workbench-active.png)
+![FreeCAD AI workbench overview](https://raw.githubusercontent.com/wiki/ghbalf/freecad-ai/images/workbench-active.png)
 
 ## Key Features
 

@@ -14,7 +14,7 @@ Open the settings dialog in any of these ways:
 
 The dialog has five sections: LLM Provider, Parameters, Behavior, MCP Servers, and a Test Connection button.
 
-![Settings dialog](images/settings-dialog.png)
+![Settings dialog](https://raw.githubusercontent.com/wiki/ghbalf/freecad-ai/images/settings-dialog.png)
 
 ### LLM Provider Section
 
