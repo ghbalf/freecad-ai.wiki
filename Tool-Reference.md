@@ -317,6 +317,8 @@ Sweep a profile sketch along a spine path to create a pipe, tube, or complex swe
 
 ### boolean_operation
 
+![Boolean fuse of two overlapping boxes](images/boolean-fuse.png)
+
 Perform a boolean operation (fuse, cut, or common/intersection) between two Part objects. Uses Part::Fuse, Part::Cut, or Part::Common.
 
 | Parameter | Type | Required | Default | Description |
@@ -384,6 +386,8 @@ Move and/or rotate an object by setting its Placement. This replaces the entire 
 ---
 
 ### fillet_edges
+
+![Fillet (left) vs chamfer (right)](images/fillet-vs-chamfer.png)
 
 Apply a fillet (rounded edge) to one or more edges of an object. Works with both PartDesign features (creates PartDesign::Fillet inside the body) and Part objects (creates Part::Fillet).
 

@@ -10,6 +10,10 @@ Create a 50x30x20 mm box with 2 mm fillets on all edges, then export to STL. Thi
 
 A rounded rectangular box suitable for 3D printing. Final dimensions approximately 50x30x20 mm with all sharp edges replaced by 2 mm radius fillets.
 
+![Simple box in FreeCAD viewport](images/simple-box.png)
+
+![Box with filleted edges](images/box-fillets.png)
+
 ## Steps
 
 ### Step 1: Set Up Your Environment

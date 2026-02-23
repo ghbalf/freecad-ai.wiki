@@ -8,7 +8,12 @@ A walkthrough for first-time users of the FreeCAD AI Workbench. This guide assum
 
 1. **Open FreeCAD** and create a new document (File > New), or open an existing `.FCStd` file.
 2. **Switch to the FreeCAD AI workbench** using the workbench selector dropdown in the toolbar. Look for "FreeCAD AI" in the list.
+
+![FreeCAD with the AI workbench active](images/workbench-active.png)
+
 3. **The chat panel** appears as a dock widget on the right side of the FreeCAD window. If it does not appear, go to View > Panels and enable "FreeCAD AI Chat".
+
+![The AI chat panel](images/chat-panel.png)
 4. **Configure your provider** by clicking the gear icon at the bottom of the chat panel. You need to set at least:
    - **Provider**: Choose between Anthropic, OpenAI, Ollama (local), or OpenRouter.
    - **API Key**: Required for cloud providers (not needed for Ollama).

@@ -72,6 +72,8 @@ pocket_sketch(sketch_name="Sketch001", length=28)
 
 The block becomes a hollow box with 2 mm walls and a 2 mm floor at the bottom. The sketch is placed at the top face (offset=30) and the pocket cuts downward 28 mm, leaving the floor intact.
 
+![Hollow enclosure base](images/enclosure-base.png)
+
 **Why offset=30?** Placing the pocket sketch at z=0 and cutting upward would leave no floor. By starting from the top and cutting down, the bottom 2 mm remains solid. See [[FAQ]] for more on pocket direction.
 
 ![Pocket offset: sketch at z=0 vs z=H](images/pocket-offset.svg)
@@ -98,6 +100,8 @@ transform_object(
 ```
 
 The lid moves up to sit on top of the base (30 mm total height minus 3 mm lip height = 27 mm).
+
+![Assembled enclosure: base with lid](images/enclosure-assembled.png)
 
 #### 3f. Add the inner ridge
 
