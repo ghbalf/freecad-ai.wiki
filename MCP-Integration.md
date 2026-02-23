@@ -1,0 +1,270 @@
+# MCP Integration
+
+## Overview
+
+FreeCAD AI supports the [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) for integrating external tools and exposing its own tools to external clients. MCP uses JSON-RPC 2.0 over STDIO transport with newline-delimited JSON messages.
+
+The implementation has **zero external dependencies** -- it uses only Python stdlib (`json`, `subprocess`, `threading`, `sys`). The full source lives in `freecad_ai/mcp/`:
+
+| File | Role |
+|------|------|
+| `protocol.py` | JSON-RPC 2.0 encode/decode helpers and message constructors |
+| `transport.py` | `StdioClientTransport` (subprocess management) and `StdioServerTransport` (stdin/stdout loop) |
+| `client.py` | `MCPClient` -- connects to one external server, discovers tools, calls them |
+| `manager.py` | `MCPManager` singleton -- connects all configured servers, registers tools into the registry |
+| `server.py` | `MCPServer` -- exposes built-in tools to external clients |
+
+The protocol version is `2025-03-26`. Client info is reported as `FreeCAD AI 0.1.0`.
+
+## MCP Client (Using External Tools)
+
+FreeCAD AI can connect to external MCP servers to gain additional tools -- filesystem access, database queries, web APIs, or any capability provided by an MCP-compatible server.
+
+### Configuration
+
+Add MCP servers in the **Settings dialog > MCP Servers** section, or directly in `~/.config/FreeCAD/FreeCADAI/config.json`:
+
+```json
+{
+  "mcp_servers": [
+    {
+      "name": "filesystem",
+      "command": "npx",
+      "args": ["-y", "@anthropic-ai/mcp-filesystem-server", "/home/user/projects"],
+      "env": {},
+      "enabled": true
+    },
+    {
+      "name": "my-database",
+      "command": "python3",
+      "args": ["/path/to/db-mcp-server.py"],
+      "env": {"DB_URL": "postgresql://localhost/parts"},
+      "enabled": true
+    }
+  ]
+}
+```
+
+Each server entry requires:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `name` | string | Unique identifier used for tool namespacing |
+| `command` | string | Executable to launch (e.g., `npx`, `python3`, `node`) |
+| `args` | list | Command-line arguments |
+| `env` | dict | Additional environment variables (merged into process env) |
+| `enabled` | bool | Set to `false` to disable without removing the config |
+
+### Tool Namespacing
+
+MCP tools are registered into the main `ToolRegistry` with a **double-underscore** namespace prefix: `servername__toolname`. For example, if you connect a server named `filesystem` that exposes a tool called `read_file`, it becomes available as `filesystem__read_file`.
+
+This namespacing is handled in `MCPManager.register_tools_into()`:
+
+```python
+namespaced = f"{server_name}__{tool_info.name}"
+```
+
+The LLM sees these as regular tools alongside the 21 built-in FreeCAD tools. From the agentic loop's perspective, MCP tools are indistinguishable from built-in tools -- they are all `ToolDefinition` objects with a handler function.
+
+### Connection Lifecycle
+
+- **Lazy connect**: MCP servers are **not** started when FreeCAD launches. They connect on the first Act-mode message, controlled by the `_mcp_connected` flag in `ChatDockWidget`. This avoids spawning subprocesses that may never be used.
+- **Initialize handshake**: Each client sends an `initialize` request with `protocolVersion` and `clientInfo`, then a `notifications/initialized` notification, then calls `tools/list` to discover available tools.
+- **Disconnect**: All MCP clients are disconnected when the chat dock widget is closed (`ChatDockWidget.closeEvent()`), which calls `MCPManager.disconnect_all()`.
+
+### How Tool Calls Work
+
+1. The LLM returns a tool call for `filesystem__read_file` with arguments.
+2. The agentic loop in `chat_widget.py` dispatches this to `ToolRegistry.execute()`.
+3. The registry finds the `ToolDefinition` whose handler was created by `MCPManager`.
+4. The handler calls `MCPClient.call_tool("read_file", arguments)`.
+5. The client sends a `tools/call` JSON-RPC request to the subprocess.
+6. The subprocess responds with the tool result.
+7. The result is converted to a `ToolResult` and fed back to the LLM for the next turn.
+
+### Schema Conversion
+
+MCP tool schemas (JSON Schema) are converted to `ToolParam` objects by `_json_schema_to_tool_params()` in `manager.py`. This handles `type`, `description`, `required`, `enum`, `default`, and `items` fields.
+
+## MCP Server (Exposing FreeCAD Tools)
+
+FreeCAD AI can also act as an MCP server, exposing all 21 built-in tools to external clients such as Claude Desktop, Cursor, or any MCP-compatible application.
+
+### Entry Point
+
+The server entry point is `mcp_server_entry.py` in the repository root. It:
+
+1. Handles the FreeCAD banner output redirection (see below)
+2. Imports FreeCAD and creates a default empty document
+3. Creates a `ToolRegistry` with built-in tools (no MCP client tools, since it *is* the server)
+4. Starts the `MCPServer` blocking loop
+
+### Claude Desktop Configuration
+
+```json
+{
+  "mcpServers": {
+    "freecad": {
+      "command": "bash",
+      "args": [
+        "-c",
+        "exec 3>&1 1>&2 && /path/to/FreeCAD.AppImage -c /path/to/freecad-ai/mcp_server_entry.py"
+      ]
+    }
+  }
+}
+```
+
+### FD 3 Workaround
+
+FreeCAD's C++ runtime prints a banner to fd 1 (stdout) before any Python code runs. This contaminates the JSON-RPC stream. The solution uses a bash wrapper:
+
+```bash
+exec 3>&1 1>&2 && FreeCAD.AppImage -c mcp_server_entry.py
+```
+
+This saves the original stdout on fd 3 and redirects fd 1 to stderr. The Python entry point then detects fd 3 and restores it:
+
+```python
+_have_saved_fd = True
+try:
+    os.fstat(3)
+except OSError:
+    _have_saved_fd = False
+
+if _have_saved_fd:
+    os.dup2(3, 1)    # Restore real stdout from fd 3
+    os.close(3)
+```
+
+If the script is invoked without the bash wrapper, it falls back to redirecting fd 1 to stderr and restoring from a saved copy after initialization.
+
+### AppImage Environment Cleanup
+
+FreeCAD's AppImage sets `PYTHONHOME` and prepends its internal bin directories to `PATH`. This breaks any subprocess that uses system Python (e.g., `npx` calling Node.js, or a Python-based MCP server):
+
+```
+ModuleNotFoundError: No module named 'encodings'
+```
+
+The `StdioClientTransport.start()` method strips these before spawning subprocesses:
+
+```python
+for key in ("PYTHONHOME", "PYTHONPATH"):
+    env.pop(key, None)
+
+path = env.get("PATH", "")
+clean_parts = [p for p in path.split(os.pathsep)
+               if ".mount_FreeCA" not in p]
+if clean_parts:
+    env["PATH"] = os.pathsep.join(clean_parts)
+```
+
+The `.mount_FreeCA` check catches the AppImage's FUSE mount directory (which is named something like `/tmp/.mount_FreeCAD_XXXX/usr/bin`).
+
+### Supported MCP Methods
+
+The server handles these JSON-RPC methods:
+
+| Method | Description |
+|--------|-------------|
+| `initialize` | Returns protocol version, capabilities, and server info |
+| `notifications/initialized` | Acknowledged silently (no response) |
+| `tools/list` | Returns all registered tools in MCP schema format |
+| `tools/call` | Executes a tool by name with arguments, returns result |
+| `ping` | Returns empty response (health check) |
+
+Unknown methods with an `id` get a `METHOD_NOT_FOUND` error. Unknown notifications are silently ignored.
+
+### Tool Result Format
+
+Tool results are returned as MCP content arrays:
+
+```json
+{
+  "content": [
+    {"type": "text", "text": "Created body 'EnclosureBase'"}
+  ],
+  "isError": false
+}
+```
+
+If the tool has structured data in `ToolResult.data`, it is appended as a second text content block.
+
+## Protocol Details
+
+### JSON-RPC 2.0 Message Types
+
+All messages follow JSON-RPC 2.0 over newline-delimited JSON (one message per line, no framing headers).
+
+**Request** (has `id`, expects response):
+```json
+{"jsonrpc": "2.0", "method": "tools/call", "params": {"name": "create_body", "arguments": {"name": "Box"}}, "id": 1}
+```
+
+**Response** (matches request `id`):
+```json
+{"jsonrpc": "2.0", "id": 1, "result": {"content": [{"type": "text", "text": "Created body 'Box'"}], "isError": false}}
+```
+
+**Notification** (no `id`, no response):
+```json
+{"jsonrpc": "2.0", "method": "notifications/initialized"}
+```
+
+**Error response**:
+```json
+{"jsonrpc": "2.0", "id": 1, "error": {"code": -32601, "message": "Method not found: unknown/method"}}
+```
+
+### Error Codes
+
+Standard JSON-RPC 2.0 error codes defined in `protocol.py`:
+
+| Code | Name | Meaning |
+|------|------|---------|
+| -32700 | `PARSE_ERROR` | Invalid JSON |
+| -32600 | `INVALID_REQUEST` | Not a valid JSON-RPC request |
+| -32601 | `METHOD_NOT_FOUND` | Unknown method |
+| -32602 | `INVALID_PARAMS` | Invalid method parameters |
+| -32603 | `INTERNAL_ERROR` | Internal server error |
+
+### Transport Internals
+
+The `StdioClientTransport` manages a subprocess with:
+
+- **Threaded reader**: a background daemon thread reads stdout line-by-line and matches responses to pending requests by `id`.
+- **Synchronous send**: `send_request()` blocks the calling thread (with configurable timeout, default 30s) until the matching response arrives.
+- **Graceful shutdown**: `stop()` terminates the subprocess, waits 5 seconds, then kills if needed. All pending requests receive an `INTERNAL_ERROR` response.
+- **Monotonic IDs**: request IDs are sequential integers starting from 1.
+
+## Singleton Pattern
+
+The `MCPManager` follows the singleton pattern:
+
+```python
+from freecad_ai.mcp.manager import get_mcp_manager
+
+manager = get_mcp_manager()        # Get or create the global instance
+manager.connect_all(server_configs) # Connect to configured servers
+manager.register_tools_into(registry) # Register MCP tools
+manager.disconnect_all()            # Clean up on exit
+```
+
+The registry factory in `tools/setup.py` integrates MCP automatically:
+
+```python
+def create_default_registry(include_mcp: bool = True) -> ToolRegistry:
+    registry = ToolRegistry()
+    for tool in ALL_TOOLS:
+        registry.register(tool)
+
+    if include_mcp:
+        manager = get_mcp_manager()
+        manager.register_tools_into(registry)
+
+    return registry
+```
+
+When the MCP server entry point creates its registry, it passes `include_mcp=False` to avoid circular connections.
