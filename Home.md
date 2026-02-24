@@ -10,7 +10,7 @@ FreeCAD AI is a workbench that adds an AI chat assistant to [FreeCAD](https://ww
 
 - **Chat interface** -- dock widget with streaming LLM responses
 - **Plan / Act modes** -- review generated code before execution (Plan) or let the assistant execute automatically (Act)
-- **21 built-in tools** -- structured FreeCAD operations (sketch, pad, pocket, revolve, loft, sweep, fillet, boolean, etc.) wrapped in undo transactions
+- **33 built-in tools** -- structured FreeCAD operations (sketch, pad, pocket, revolve, loft, sweep, fillet, chamfer, shell, patterns, mirror, boolean, viewport control, etc.) wrapped in undo transactions
 - **6 built-in skills** -- reusable instruction sets invoked via `/command` (enclosure, gear, fastener holes, thread inserts, lattice, skill-creator)
 - **Thinking mode** -- enable LLM reasoning chains (Off / On / Extended) for complex multi-step tasks
 - **Context compacting** -- automatically summarizes older messages when approaching context limits
