@@ -10,7 +10,7 @@
   * [[Skills]]
   * [[Skills Reference]]
   * [[Creating Skills]]
-  * [[AGENTS.md]]
+  * [[AGENTS.md|AGENTS-md]]
   * [[MCP Integration]]
 * **Tutorials**
   * [[Tutorials]]
