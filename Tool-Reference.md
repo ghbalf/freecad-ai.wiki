@@ -1,11 +1,13 @@
 # Tool Reference
 
-Complete reference for all 21 built-in tools available in the FreeCAD AI Workbench. These tools are used by the LLM in **Act mode** (with tool calling enabled) to perform FreeCAD operations safely, with each call wrapped in an undo transaction.
+Complete reference for all 33 built-in tools available in the FreeCAD AI Workbench. These tools are used by the LLM in **Act mode** (with tool calling enabled) to perform FreeCAD operations safely, with each call wrapped in an undo transaction.
 
-Tools are organized into four categories:
+Tools are organized into six categories:
 - [Modeling Tools](#modeling-tools) -- create and modify 3D geometry
 - [Query Tools](#query-tools) -- inspect and measure the model
 - [Utility Tools](#utility-tools) -- modify properties, export, execute code, undo
+- [Interactive Tools](#interactive-tools) -- select geometry in the viewport
+- [Viewport Tools](#viewport-tools) -- camera, screenshots, zoom
 
 ---
 
@@ -443,6 +445,283 @@ Apply a chamfer (angled edge cut) to one or more edges of an object. Works with 
 
 ---
 
+### shell_object
+
+Hollow out a solid by removing selected faces and applying a wall thickness. Uses PartDesign::Thickness internally. The object must be inside a PartDesign Body.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `object_name` | string | **Yes** | -- | Internal name of the solid object to shell |
+| `faces` | array of strings | No | -- | Face references to remove, e.g. `["Face1", "Face6"]` |
+| `thickness` | number | No | `1.0` | Wall thickness in mm |
+| `join` | string | No | `"Arc"` | Join type for corners. One of: `Arc`, `Intersection` |
+| `reversed` | boolean | No | `true` | Shell direction: `true` = inward (preserves outer dimensions), `false` = outward |
+| `label` | string | No | `""` | Display label for the shell feature |
+
+**Example -- Hollow a box keeping the top face open:**
+```json
+{
+  "object_name": "Pad",
+  "faces": ["Face6"],
+  "thickness": 2.0,
+  "label": "ShellWalls"
+}
+```
+
+**Notes:**
+- The object must be a PartDesign feature inside a Body (not a standalone Part::Feature).
+- `reversed=true` (the default) shells inward, preserving the outer dimensions of the solid. Use `false` to grow outward.
+- Use the `measure` tool with `measure_type: "edges"` or `get_document_state` to discover face names before shelling.
+
+---
+
+### linear_pattern
+
+Repeat a PartDesign feature in a linear pattern along an axis. The feature must be inside a PartDesign Body.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `feature_name` | string | **Yes** | -- | Internal name of the feature to repeat |
+| `direction` | string | No | `"X"` | Pattern direction: `X`, `Y`, `Z` (origin axes) or `Sketch.Edge1` (sketch edge reference) |
+| `length` | number | **Yes** | -- | Total span of the pattern in mm |
+| `occurrences` | integer | **Yes** | -- | Number of occurrences (including the original) |
+| `label` | string | No | `""` | Display label for the pattern |
+
+**Example -- 4 mounting holes along X:**
+```json
+{
+  "feature_name": "MountingHole",
+  "direction": "X",
+  "length": 60,
+  "occurrences": 4,
+  "label": "MountingHolePattern"
+}
+```
+
+**Notes:**
+- The feature must be inside a PartDesign Body.
+- `occurrences` includes the original feature. So `occurrences: 4` with `length: 60` places copies at 0, 20, 40, and 60mm.
+- Supports origin axes (`X`, `Y`, `Z`) or sketch edge references (format: `Sketch.Edge1`).
+
+---
+
+### polar_pattern
+
+Repeat a PartDesign feature in a circular pattern around an axis. The feature must be inside a PartDesign Body.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `feature_name` | string | **Yes** | -- | Internal name of the feature to repeat |
+| `axis` | string | No | `"Z"` | Rotation axis: `X`, `Y`, `Z` (origin axes) or `Sketch.Edge1` (sketch edge reference) |
+| `angle` | number | No | `360.0` | Total angular span in degrees (360 = full circle) |
+| `occurrences` | integer | **Yes** | -- | Number of occurrences (including the original) |
+| `label` | string | No | `""` | Display label for the pattern |
+
+**Example -- 6 bolt holes around Z:**
+```json
+{
+  "feature_name": "BoltHole",
+  "axis": "Z",
+  "angle": 360,
+  "occurrences": 6,
+  "label": "BoltCircle"
+}
+```
+
+**Notes:**
+- The feature must be inside a PartDesign Body.
+- `occurrences` includes the original. `occurrences: 6` with `angle: 360` places copies every 60 degrees.
+- An `angle` less than 360 distributes copies over a partial arc.
+
+---
+
+### mirror_feature
+
+Mirror a PartDesign feature across a plane. The feature must be an additive (Pad, Loft, etc.) or subtractive (Pocket, Groove, etc.) feature inside a Body.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `feature_name` | string | **Yes** | -- | Internal name of the feature to mirror |
+| `plane` | string | No | `"YZ"` | Mirror plane: `XY`, `XZ`, `YZ` (origin planes) or `Sketch.N_Axis` (sketch axis) |
+| `label` | string | No | `""` | Display label for the mirror |
+
+**Example -- Mirror a boss across YZ plane:**
+```json
+{
+  "feature_name": "MountBoss",
+  "plane": "YZ",
+  "label": "MirroredBoss"
+}
+```
+
+**Notes:**
+- Only additive/subtractive features can be mirrored. Transformation features (Mirrored, LinearPattern, PolarPattern) cannot be mirrored -- mirror the original feature instead.
+- Uses PartDesign::Mirrored internally.
+
+---
+
+### multi_transform
+
+Chain multiple transformation steps (linear pattern, polar pattern, mirror) into a single PartDesign::MultiTransform feature. Accepts one or more source features -- pass related features (e.g., a post and its screw hole) together so they are transformed as a group.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `feature_names` | array of strings | **Yes** | -- | Feature(s) to transform. Order matters: the last feature should be the most recent in the model tree. Pass multiple related features to transform them as a group. |
+| `transformations` | array of objects | **Yes** | -- | List of transformation steps (see below) |
+| `label` | string | No | `""` | Display label for the MultiTransform |
+
+**Transformation step objects:**
+
+| Type | Fields |
+|------|--------|
+| `linear_pattern` | `direction` (`X`/`Y`/`Z`), `length`, `occurrences` |
+| `polar_pattern` | `axis` (`X`/`Y`/`Z`), `angle`, `occurrences` |
+| `mirror` | `plane` (`XY`/`XZ`/`YZ`) |
+
+**Example -- Mirror then repeat linearly:**
+```json
+{
+  "feature_names": ["ScrewPost"],
+  "transformations": [
+    {"type": "mirror", "plane": "YZ"},
+    {"type": "linear_pattern", "direction": "Y", "length": 40, "occurrences": 3}
+  ],
+  "label": "PostArray"
+}
+```
+
+**Notes:**
+- All features must be additive or subtractive features in the same Body. Transformation features cannot be used as input.
+- More efficient and cleaner than stacking separate pattern/mirror features.
+- The source features are hidden; the MultiTransform feature is visible.
+
+---
+
+### scale_object
+
+Scale an object uniformly or non-uniformly. Works on Part objects (not PartDesign bodies).
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `object_name` | string | **Yes** | -- | Internal name of the object to scale |
+| `scale_x` | number | No | `1.0` | X scale factor |
+| `scale_y` | number | No | `1.0` | Y scale factor |
+| `scale_z` | number | No | `1.0` | Z scale factor |
+| `uniform` | number | No | `0.0` | Uniform scale factor (overrides x/y/z if non-zero) |
+| `copy` | boolean | No | `false` | Create a scaled copy instead of modifying in-place |
+| `label` | string | No | `""` | Label for the copy (only used when `copy=true`) |
+
+**Example -- Scale uniformly to 150%:**
+```json
+{
+  "object_name": "Part",
+  "uniform": 1.5
+}
+```
+
+**Example -- Non-uniform scale with copy:**
+```json
+{
+  "object_name": "Part",
+  "scale_x": 2.0,
+  "scale_z": 0.5,
+  "copy": true,
+  "label": "StretchedCopy"
+}
+```
+
+**Notes:**
+- Works on Part objects only, not PartDesign Bodies.
+- If `uniform` is non-zero, it overrides the individual `scale_x`/`scale_y`/`scale_z` values.
+- Uses `shape.transformGeometry()` internally.
+
+---
+
+### section_object
+
+Create a cross-section of an object: either cut with a plane (XY/XZ/YZ at a given offset) or intersect two shapes.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `object_name` | string | **Yes** | -- | Internal name of the object to section |
+| `tool_object` | string | No | `""` | Second object for shape-vs-shape section (omit for plane section) |
+| `plane` | string | No | `"XY"` | Section plane (used when `tool_object` is omitted). One of: `XY`, `XZ`, `YZ` |
+| `offset` | number | No | `0.0` | Offset along the plane normal (e.g., z-height for XY plane) |
+| `label` | string | No | `""` | Display label for the section |
+
+**Example -- Horizontal cross-section at z=15:**
+```json
+{
+  "object_name": "Pad",
+  "plane": "XY",
+  "offset": 15,
+  "label": "MidSection"
+}
+```
+
+**Example -- Intersect two shapes:**
+```json
+{
+  "object_name": "Body1",
+  "tool_object": "Body2",
+  "label": "Intersection"
+}
+```
+
+**Notes:**
+- Two modes: **plane section** (default) cuts the object with an infinite plane; **shape-vs-shape** intersects with another object.
+- Returns edge count and bounding box in the result data.
+
+---
+
+### create_wedge
+
+Create a PartDesign wedge (tapered box) inside a Body via loft. The base face is `length x width`, the top face is `top_length x top_width` (centered). Default `top_width=0` creates a classic ramp/wedge shape tapering to a ridge. Compatible with fillet, chamfer, shell, pattern, and mirror.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `length` | number | No | `10.0` | Base length (X dimension) in mm |
+| `width` | number | No | `10.0` | Base width (Y dimension) in mm |
+| `height` | number | No | `10.0` | Height (Z dimension) in mm |
+| `top_length` | number | No | Same as `length` | Top face length (no taper in X if equal to base) |
+| `top_width` | number | No | `0` | Top face width (0 = taper to ridge) |
+| `label` | string | No | `""` | Display label |
+| `body_name` | string | No | `""` | Name of existing Body to add to (auto-creates if empty) |
+| `operation` | string | No | `"additive"` | `additive` (add material) or `subtractive` (cut material) |
+| `x` | number | No | `0.0` | X position in mm |
+| `y` | number | No | `0.0` | Y position in mm |
+| `z` | number | No | `0.0` | Z position in mm |
+
+**Example -- Ramp tapering to a ridge:**
+```json
+{
+  "length": 30,
+  "width": 20,
+  "height": 15,
+  "label": "Ramp"
+}
+```
+
+**Example -- Truncated pyramid:**
+```json
+{
+  "length": 40,
+  "width": 40,
+  "height": 25,
+  "top_length": 20,
+  "top_width": 20,
+  "label": "Pyramid"
+}
+```
+
+**Notes:**
+- Internally creates a PartDesign loft between two rectangular sketches (base and top).
+- Default `top_width=0` tapers the Y dimension to zero, producing a classic wedge/ramp shape.
+- Set `top_length` and `top_width` to smaller values for a truncated pyramid.
+- Both construction sketches are auto-hidden after creation.
+
+---
+
 ### create_inner_ridge
 
 Add a thin ridge/ledge running around the inside perimeter of a rectangular hollow body. This is designed for snap-fit enclosure lids -- the ridge acts as a catch that the lid's snap tabs hook onto.
@@ -767,6 +1046,125 @@ Undo the last N operations in the active document. Each tool call that modifies 
 
 ---
 
+## Interactive Tools
+
+### select_geometry
+
+Ask the user to select geometry (edges, faces, vertices) in the 3D viewport. Opens an interactive selection panel and waits for the user to click on geometry and press Done. Useful when the LLM needs the user to identify specific edges for filleting, faces for shelling, etc.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `prompt` | string | No | `"Select geometry"` | Instruction shown to the user, e.g., `"Select edges to fillet"` |
+| `select_type` | string | No | `"any"` | Type of geometry to accept. One of: `any`, `edge`, `face`, `vertex` |
+| `max_count` | integer | No | `0` | Maximum number of selections (0 = unlimited) |
+
+**Example -- Ask user to pick edges:**
+```json
+{
+  "prompt": "Select edges to fillet",
+  "select_type": "edge"
+}
+```
+
+**Example -- Ask user to pick a single face:**
+```json
+{
+  "prompt": "Click the face to remove for shelling",
+  "select_type": "face",
+  "max_count": 1
+}
+```
+
+**Notes:**
+- This is an interactive tool that pauses execution until the user completes the selection (or cancels).
+- Returns a list of selections, each containing the object name, sub-element reference (e.g., `"Edge3"`, `"Face1"`), and 3D coordinates.
+- If the user cancels, the result contains an empty selections list (still `success: true`).
+- The LLM can use the returned sub-element names directly in subsequent tool calls (e.g., passing edge names to `fillet_edges`).
+
+---
+
+## Viewport Tools
+
+### capture_viewport
+
+Save a screenshot of the 3D viewport to a file.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `filepath` | string | **Yes** | -- | Output file path (e.g., `/tmp/screenshot.png`) |
+| `width` | integer | No | `800` | Image width in pixels |
+| `height` | integer | No | `600` | Image height in pixels |
+| `background` | string | No | `"Current"` | Background color. One of: `Current`, `White`, `Black`, `Transparent` |
+
+**Example:**
+```json
+{
+  "filepath": "/tmp/enclosure.png",
+  "width": 1024,
+  "height": 768,
+  "background": "White"
+}
+```
+
+**Notes:**
+- Requires an active document with an active 3D view.
+- Supports PNG output. The file extension in `filepath` determines the format.
+- Use `set_view` beforehand to control the camera angle.
+
+---
+
+### set_view
+
+Set the camera to a standard view orientation and optionally adjust zoom and projection mode.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `orientation` | string | **Yes** | -- | Camera orientation. One of: `isometric`, `front`, `back`, `top`, `bottom`, `left`, `right` |
+| `fit_all` | boolean | No | `true` | Zoom to fit all objects in view |
+| `projection` | string | No | `""` | Projection mode: `Orthographic`, `Perspective`, or `""` (no change) |
+
+**Example -- Isometric view with orthographic projection:**
+```json
+{
+  "orientation": "isometric",
+  "projection": "Orthographic"
+}
+```
+
+**Example -- Top-down view:**
+```json
+{
+  "orientation": "top"
+}
+```
+
+**Notes:**
+- `fit_all=true` (default) automatically zooms to show all objects.
+- An empty `projection` string leaves the current projection mode unchanged.
+
+---
+
+### zoom_object
+
+Zoom the viewport to focus on a specific object.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `object_name` | string | **Yes** | -- | Name or label of the object to zoom to |
+
+**Example:**
+```json
+{
+  "object_name": "Fillet"
+}
+```
+
+**Notes:**
+- Selects the object, zooms to fit it, then clears the selection.
+- Useful after creating a feature to quickly inspect it in the viewport.
+
+---
+
 ## Tool Execution Model
 
 All modeling tools (except `execute_code`) are wrapped in FreeCAD undo transactions:
@@ -798,7 +1196,7 @@ This is important because FreeCAD may assign different internal Names than reque
 
 ## MCP (Model Context Protocol) Tools
 
-In addition to the 21 built-in tools documented above, the workbench can integrate tools from external MCP servers. These appear in the tool registry with a `server__tool` naming convention (double underscore separator).
+In addition to the 33 built-in tools documented above, the workbench can integrate tools from external MCP servers. These appear in the tool registry with a `server__tool` naming convention (double underscore separator).
 
 MCP tools are configured in Settings > MCP Servers and connect lazily on the first Act-mode message. See [Configuration](Configuration) for details.
 
