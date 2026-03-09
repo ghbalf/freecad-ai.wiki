@@ -11,6 +11,9 @@ Each skill lives in its own directory under `~/.config/FreeCAD/FreeCADAI/skills/
   my-skill/
     SKILL.md          # Required: LLM instructions
     handler.py        # Optional: Python handler
+    references/       # Optional: additional docs loaded on demand
+      dimensions.md
+      materials.md
 ```
 
 The directory name becomes the slash command. A directory named `mounting-bracket` creates the command `/mounting-bracket`.
@@ -19,16 +22,55 @@ The directory name becomes the slash command. A directory named `mounting-bracke
 - The directory must contain a `SKILL.md` file. Directories without this file are ignored.
 - The directory name should be short, lowercase, and hyphen-separated (e.g., `thread-insert`, `snap-joint`, `cable-clip`).
 - `handler.py` is optional. If present, it must contain an `execute(args)` function.
+- `references/` is optional. Use it for detailed reference data (dimension tables, material properties) to keep SKILL.md concise.
 
 ## Writing SKILL.md
 
 The SKILL.md file is the core of every skill. When the user invokes the skill, this file's contents are injected into the LLM's system prompt. The LLM then follows the instructions to build the model using tool calls.
+
+### YAML Frontmatter (Optional)
+
+Skills can include YAML frontmatter at the top of SKILL.md to provide metadata:
+
+```markdown
+---
+name: my-skill
+description: Create parametric mounting brackets with configurable hole patterns.
+---
+
+# My Skill
+
+Construction instructions here...
+```
+
+The `description` field is preferred over body-text extraction and supports longer, more descriptive text. This description appears in the system prompt so the LLM knows what skills are available. The `name` field is informational (the directory name is always used for the trigger command).
+
+If no frontmatter is present, the description is extracted from the first non-empty, non-heading line of the SKILL.md body.
+
+### Progressive Disclosure
+
+Skills use a layered loading system to manage context size:
+
+1. **Name + description** — always visible in the skills list (~10 words)
+2. **SKILL.md body** — loaded when the skill is invoked (keep under 200 lines)
+3. **References** — loaded on demand when the skill tells the LLM to read them
+
+If your skill needs extensive reference data (dimension tables, material properties, multi-variant instructions), put it in `references/` and point to it from SKILL.md:
+
+```markdown
+For standard metric thread dimensions, read `references/thread-tables.md`.
+```
 
 ### Structure
 
 A good SKILL.md follows this structure:
 
 ```markdown
+---
+name: skill-name
+description: One-line description of what this skill creates.
+---
+
 # Skill Title
 
 One-line description of what this skill creates.
@@ -91,7 +133,7 @@ One-line description of what this skill creates.
 - Always pass explicit `length` to `pad_sketch` (do not rely on the 10mm default)
 - Always pass `body_name` when multiple bodies exist
 
-**Keep it under 200 lines.** Long skill files dilute the LLM's attention. If your skill needs extensive reference data, consider putting lookup logic in a `handler.py` instead.
+**Keep it under 200 lines.** Long skill files dilute the LLM's attention. If your skill needs extensive reference data, put it in `references/` files or use a `handler.py` for lookup logic.
 
 **Use the actual tool names.** The LLM maps skill instructions to tool calls. Reference the exact tool names from the [[Tool Reference]]: `create_body`, `create_sketch`, `pad_sketch`, `pocket_sketch`, `revolve_sketch`, `loft_sketches`, `sweep_sketch`, `boolean_operation`, `transform_object`, `fillet_edges`, `chamfer_edges`, `execute_code`, etc.
 
@@ -242,12 +284,16 @@ The fastest way to create a skill is to use the built-in `/skill-creator` meta-s
 /skill-creator I need a skill for creating PCB standoffs with M3 inserts
 ```
 
-The LLM will:
-1. Ask clarifying questions about parameters and construction
-2. Propose a skill name
-3. Generate the SKILL.md file
-4. Optionally generate a handler.py
-5. Save the files using `execute_code`
+The `/skill-creator` follows an interview-and-iterate approach:
+
+1. **Capture intent** — understand what the user wants, extract what it can from context
+2. **Interview for details** — ask about parameters, edge cases, construction approach, standard dimensions, and FreeCAD pitfalls (skipping questions already answered)
+3. **Choose a name** — pick a short, hyphenated name and confirm with the user
+4. **Write the skill** — generate SKILL.md (with YAML frontmatter) and optionally handler.py, using progressive disclosure (`references/` for large data)
+5. **Save the files** — create the skill directory using `execute_code`
+6. **Test and iterate** — propose 2-3 realistic test invocations, run them, evaluate results, and improve the skill based on feedback
+
+The iterative testing loop is a key part of skill creation. After each test run, the LLM checks results with `get_document_state` and `measure`, notes what worked and what didn't, and asks for user feedback before improving.
 
 After the skill is created, you can immediately invoke it with the chosen command name.
 

@@ -329,54 +329,74 @@ This creates a honeycomb pattern with 8mm cell spacing, extruded to match the pa
 
 ## /skill-creator
 
-**Meta-skill for creating new skills from the chat interface.**
+**Meta-skill for creating new skills, modifying existing skills, and iteratively improving them.**
 
-This skill guides the user through a 5-step process to create a new skill without manually editing files. The LLM acts as an interviewer, gathering requirements and then generating the SKILL.md (and optionally handler.py) files.
+Use when you want to create a skill from scratch, update or optimize an existing skill, capture a workflow as a reusable skill, or improve an existing skill's instructions. Also triggers on phrases like "turn this into a skill", "make a skill for X", or "save this as a command".
 
-### The 5-Step Process
+### How It Works
 
-#### Step 1: Gather Requirements
+The skill-creator follows an interview-and-iterate approach. It figures out where you are in the process and helps you move forward — whether you're starting from scratch or improving an existing skill.
 
-The LLM asks the user (skipping questions already answered in the invocation):
+#### Step 1: Capture Intent
 
-1. **What should the skill do?** -- the core functionality (e.g., "generate a mounting bracket", "create a gear train")
-2. **What parameters should the user provide?** -- dimensions, counts, materials, options
-3. **What's the construction approach?** -- which FreeCAD operations and workflow
-4. **Should it have a Python handler?** -- for deterministic logic (calculations, lookups, file I/O)
+The LLM understands what you want. If the current conversation already contains a workflow worth capturing (e.g., you say "turn this into a skill"), it extracts what it can — tools used, step sequence, corrections made, dimensions observed. It asks (skipping questions already answered):
 
-#### Step 2: Choose a Name
+1. **What should the skill do?** — e.g., "generate a mounting bracket", "create a gear train"
+2. **What parameters should the user provide?** — dimensions, counts, materials, tolerances
+3. **When should someone use this?** — what would they type to invoke it?
+4. **What's the construction approach?** — which FreeCAD operations, in what order?
+5. **Are there edge cases?** — minimum wall thickness, maximum overhang, material constraints
+6. **Should it have a Python handler?** — for deterministic logic (calculations, lookups)
 
-Pick a short, hyphenated name (e.g., `mounting-bracket`, `gear-train`). The skill directory will be created at `~/.config/FreeCAD/FreeCADAI/skills/<name>/`.
+#### Step 2: Interview and Research
 
-#### Step 3: Write the SKILL.md
+The LLM proactively asks about things you might not think of:
+- Standard dimensions and industry references (bolt sizes, bearing bores, thread pitches)
+- FreeCAD pitfalls (coplanar boolean failures, unclosed sketches, Revolution crashes)
+- Parameter validation — reasonable ranges and failure modes
+- Construction order dependencies
 
-Generate clear, specific instructions including:
-- Title and one-line description
-- Parameters with sensible defaults
-- Step-by-step construction instructions using FreeCAD tool names
-- Important notes and gotchas
-- Reference data (dimensions, lookup tables) if applicable
+#### Step 3: Choose a Name
 
-#### Step 4: Write handler.py (Optional)
+Pick a short, hyphenated name (e.g., `mounting-bracket`). The skill will live at `~/.config/FreeCAD/FreeCADAI/skills/<name>/` and be invoked with `/<name>`.
 
-If the skill needs deterministic logic, generate a handler with an `execute(args)` function. Use a handler when the skill requires:
-- Calculations (gear tooth profiles, thread geometry)
-- Lookup tables that are cleaner in Python than in prose
-- File I/O (reading templates, writing configs)
-- Parameter validation before sending to the LLM
+#### Step 4: Write the Skill
 
-#### Step 5: Save the Files
+Generate SKILL.md with YAML frontmatter (`name` and `description` fields), following these principles:
+- **Explain the why**, not just the what — the LLM adapts better when it understands reasoning
+- Use progressive disclosure — keep SKILL.md under 200 lines, put reference data in `references/`
+- Be specific about FreeCAD operations (exact tool names, property names)
+- Include default values for all parameters
+- Optionally generate a `handler.py` for deterministic logic
 
-The LLM uses `execute_code` to create the skill directory and write the files:
-```python
-import os
-skill_dir = os.path.expanduser("~/.config/FreeCAD/FreeCADAI/skills/<name>")
-os.makedirs(skill_dir, exist_ok=True)
-with open(os.path.join(skill_dir, "SKILL.md"), "w") as f:
-    f.write(skill_md_content)
+#### Step 5: Save and Test
+
+After saving the files using `execute_code`, the LLM proposes 2-3 realistic test invocations:
+
+```
+/bracket 80x40mm, 4 mounting holes M4, 3mm thick aluminum
+/bracket 30x20mm, 2 holes M3
+/bracket — just use defaults
 ```
 
-After saving, the user can invoke the new skill with `/<name>`.
+#### Step 6: Iterate
+
+After each test run, the LLM:
+- Checks results with `get_document_state` and `measure`
+- Notes what worked and what didn't
+- Asks for your feedback
+- Improves the skill and re-tests
+
+The loop continues until you're satisfied or improvements plateau.
+
+### Improving an Existing Skill
+
+If you already have a skill that needs work:
+
+1. The LLM reads the current SKILL.md
+2. Asks what's not working — specific failures, edge cases, quality issues
+3. Runs test cases to reproduce the problems
+4. Applies improvements and re-tests
 
 ### Example
 
@@ -384,16 +404,7 @@ After saving, the user can invoke the new skill with `/<name>`.
 /skill-creator I need a skill for creating mounting brackets
 ```
 
-The LLM will ask follow-up questions about bracket dimensions, mounting hole patterns, material thickness, and then generate the complete skill files.
-
-### Tips Provided to the LLM
-
-The skill-creator instructs the LLM to follow these best practices when generating skills:
-- Be specific about FreeCAD operations (name exact feature types, workbenches, property names)
-- Include default values so users can invoke with minimal arguments
-- Add dimensional reference tables (standard bolt sizes, bearing bores, etc.)
-- Warn about FreeCAD pitfalls (coplanar booleans, unclosed sketches, Revolution axis crashes)
-- Keep the SKILL.md under 200 lines to avoid diluting the LLM's attention
+The LLM will ask follow-up questions about bracket dimensions, mounting hole patterns, material thickness, and then generate the complete skill files. After saving, it will propose test invocations and iterate based on results.
 
 ---
 

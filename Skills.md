@@ -6,8 +6,9 @@ Skills are reusable instruction sets that teach the LLM how to build specific ty
 
 Skills are stored in `~/.config/FreeCAD/FreeCADAI/skills/`. Each skill is a directory containing:
 
-- **SKILL.md** (required): Markdown instructions that get injected into the LLM prompt. These tell the assistant exactly what FreeCAD operations to perform, in what order, with what parameters.
+- **SKILL.md** (required): Markdown instructions that get injected into the LLM prompt. These tell the assistant exactly what FreeCAD operations to perform, in what order, with what parameters. May include optional YAML frontmatter with `name` and `description` fields.
 - **handler.py** (optional): A Python module with an `execute(args)` function. When present, the handler runs before prompt injection and can perform calculations, validate parameters, or return direct output.
+- **references/** (optional): Directory containing additional documentation files loaded on demand. Useful for keeping SKILL.md concise while providing detailed reference data (dimension tables, material properties, etc.).
 
 Skills are loaded automatically when the `SkillsRegistry` is created. The registry scans every subdirectory under `SKILLS_DIR` (`~/.config/FreeCAD/FreeCADAI/skills/`), looking for directories that contain a `SKILL.md` file.
 
@@ -58,13 +59,36 @@ Skills are discovered at registry creation time:
   my-custom-skill/
     SKILL.md              <-- loaded
     handler.py            <-- detected, execute() called on invocation
+    references/           <-- optional docs loaded on demand
+      dimensions.md
   empty-dir/              <-- skipped (no SKILL.md)
   notes.txt               <-- skipped (not a directory)
 ```
 
 Each skill gets a trigger command derived from its directory name: the directory `thread-insert` becomes the command `/thread-insert`.
 
-The skill's description is extracted automatically from the first non-empty, non-heading line of SKILL.md. This description appears in the system prompt so the LLM knows what skills are available.
+The skill's description is extracted automatically using this priority order:
+1. The `description` field from YAML frontmatter (if present)
+2. The first non-empty, non-heading line of the SKILL.md body
+
+This description appears in the system prompt so the LLM knows what skills are available.
+
+### YAML Frontmatter (Optional)
+
+Skills can include YAML frontmatter at the top of SKILL.md:
+
+```markdown
+---
+name: my-skill
+description: Create parametric mounting brackets with configurable hole patterns.
+---
+
+# My Skill
+
+Construction instructions here...
+```
+
+The `description` field is preferred over body-text extraction and supports longer, more descriptive text. The `name` field is informational (the directory name is always used for the trigger command).
 
 ## Built-in Skills
 
