@@ -10,8 +10,8 @@ The implementation has **zero external dependencies** -- it uses only Python std
 |------|------|
 | `protocol.py` | JSON-RPC 2.0 encode/decode helpers and message constructors |
 | `transport.py` | `StdioClientTransport` (subprocess management) and `StdioServerTransport` (stdin/stdout loop) |
-| `client.py` | `MCPClient` -- connects to one external server, discovers tools, calls them |
-| `manager.py` | `MCPManager` singleton -- connects all configured servers, registers tools into the registry |
+| `client.py` | `MCPClient` -- connects to one external server, discovers tools, calls them; supports deferred schema loading and tool search |
+| `manager.py` | `MCPManager` singleton -- connects all configured servers, registers tools into the registry with optional deferred parameter loading |
 | `server.py` | `MCPServer` -- exposes built-in tools to external clients |
 
 The protocol version is `2025-03-26`. Client info is reported as `FreeCAD AI 0.1.0`.
@@ -32,14 +32,16 @@ Add MCP servers in the **Settings dialog > MCP Servers** section, or directly in
       "command": "npx",
       "args": ["-y", "@anthropic-ai/mcp-filesystem-server", "/home/user/projects"],
       "env": {},
-      "enabled": true
+      "enabled": true,
+      "deferred": true
     },
     {
       "name": "my-database",
       "command": "python3",
       "args": ["/path/to/db-mcp-server.py"],
       "env": {"DB_URL": "postgresql://localhost/parts"},
-      "enabled": true
+      "enabled": true,
+      "deferred": false
     }
   ]
 }
@@ -47,13 +49,14 @@ Add MCP servers in the **Settings dialog > MCP Servers** section, or directly in
 
 Each server entry requires:
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `name` | string | Unique identifier used for tool namespacing |
-| `command` | string | Executable to launch (e.g., `npx`, `python3`, `node`) |
-| `args` | list | Command-line arguments |
-| `env` | dict | Additional environment variables (merged into process env) |
-| `enabled` | bool | Set to `false` to disable without removing the config |
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `name` | string | | Unique identifier used for tool namespacing |
+| `command` | string | | Executable to launch (e.g., `npx`, `python3`, `node`) |
+| `args` | list | `[]` | Command-line arguments |
+| `env` | dict | `{}` | Additional environment variables (merged into process env) |
+| `enabled` | bool | `true` | Set to `false` to disable without removing the config |
+| `deferred` | bool | `true` | When `true`, tool schemas are loaded lazily on first use instead of eagerly on connect. Faster startup for servers with many tools. |
 
 ### Tool Namespacing
 
@@ -65,13 +68,52 @@ This namespacing is handled in `MCPManager.register_tools_into()`:
 namespaced = f"{server_name}__{tool_info.name}"
 ```
 
-The LLM sees these as regular tools alongside the 21 built-in FreeCAD tools. From the agentic loop's perspective, MCP tools are indistinguishable from built-in tools -- they are all `ToolDefinition` objects with a handler function.
+The LLM sees these as regular tools alongside the 33 built-in FreeCAD tools. From the agentic loop's perspective, MCP tools are indistinguishable from built-in tools -- they are all `ToolDefinition` objects with a handler function.
 
 ### Connection Lifecycle
 
 - **Lazy connect**: MCP servers are **not** started when FreeCAD launches. They connect on the first Act-mode message, controlled by the `_mcp_connected` flag in `ChatDockWidget`. This avoids spawning subprocesses that may never be used.
 - **Initialize handshake**: Each client sends an `initialize` request with `protocolVersion` and `clientInfo`, then a `notifications/initialized` notification, then calls `tools/list` to discover available tools.
 - **Disconnect**: All MCP clients are disconnected when the chat dock widget is closed (`ChatDockWidget.closeEvent()`), which calls `MCPManager.disconnect_all()`.
+
+### Deferred Tool Loading
+
+By default (`"deferred": true`), MCP clients store only tool **names and descriptions** from the initial `tools/list` response. Full input schemas (parameter definitions) are loaded lazily on demand:
+
+- **On tool execution**: `ToolRegistry.execute()` calls `ToolDefinition.resolve_params()` before running the handler, which triggers `MCPClient.get_tool_schema()` if the schema hasn't been loaded yet.
+- **On schema generation**: `to_openai_schema()`, `to_anthropic_schema()`, and `to_mcp_schema()` all call `resolve_params()` for each tool, loading any deferred schemas.
+- **On tool search**: `ToolRegistry.search_tools()` and `MCPClient.search_tools()` resolve schemas only for matching tools.
+
+Schemas are cached after the first load, so subsequent accesses are free. The raw tool list from the initial `tools/list` response is kept in memory, so resolving a deferred schema does **not** require a second server round-trip — it simply extracts the `inputSchema` from the cached response.
+
+Set `"deferred": false` to eagerly load all schemas on connect (legacy behaviour). This is useful if you want all tool schemas available immediately for schema export or if the server has only a handful of tools.
+
+### Tool Search
+
+Both `MCPClient` and `MCPManager` expose a `search_tools(query)` method for keyword-based tool discovery:
+
+```python
+from freecad_ai.mcp.manager import get_mcp_manager
+
+manager = get_mcp_manager()
+
+# Search across all connected servers
+results = manager.search_tools("file")
+# Returns: {"filesystem": [MCPToolInfo("read_file", ...), MCPToolInfo("write_file", ...)]}
+
+# Search on a single client
+client = manager._clients["filesystem"]
+matches = client.search_tools("read")
+# Returns: [MCPToolInfo("read_file", "Read a file from disk")]
+```
+
+The `ToolRegistry` also has a `search_tools()` method that searches across all registered tools (built-in and MCP):
+
+```python
+registry.search_tools("file")  # Matches by name or description
+```
+
+Search is case-insensitive substring matching. Deferred schemas are resolved only for matching tools.
 
 ### How Tool Calls Work
 
@@ -85,11 +127,11 @@ The LLM sees these as regular tools alongside the 21 built-in FreeCAD tools. Fro
 
 ### Schema Conversion
 
-MCP tool schemas (JSON Schema) are converted to `ToolParam` objects by `_json_schema_to_tool_params()` in `manager.py`. This handles `type`, `description`, `required`, `enum`, `default`, and `items` fields.
+MCP tool schemas (JSON Schema) are converted to `ToolParam` objects by `_json_schema_to_tool_params()` in `manager.py`. This handles `type`, `description`, `required`, `enum`, `default`, and `items` fields. When deferred loading is enabled, this conversion happens lazily via `ToolDefinition.lazy_params` — a callable that is invoked on first access and then discarded.
 
 ## MCP Server (Exposing FreeCAD Tools)
 
-FreeCAD AI can also act as an MCP server, exposing all 21 built-in tools to external clients such as Claude Desktop, Cursor, or any MCP-compatible application.
+FreeCAD AI can also act as an MCP server, exposing all 33 built-in tools to external clients such as Claude Desktop, Cursor, or any MCP-compatible application.
 
 ### Entry Point
 

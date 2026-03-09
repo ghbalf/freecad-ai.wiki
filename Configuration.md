@@ -43,8 +43,10 @@ The dialog has five sections: LLM Provider, Parameters, Behavior, MCP Servers, a
 
 A list of configured Model Context Protocol servers. See [[MCP Integration]] for details.
 
-- **Add...** -- opens a dialog to add a new MCP server (name, command, args, enabled).
+- **Add...** -- opens a dialog to add a new MCP server (name, command, args, deferred, enabled).
 - **Remove** -- removes the selected server from the list.
+
+Each server in the list shows its status tags (e.g., `(deferred)`, `(disabled)`).
 
 ### Test Connection
 
@@ -219,17 +221,19 @@ Each entry in the `mcp_servers` array has this structure:
   "command": "npx",
   "args": ["-y", "@modelcontextprotocol/server-filesystem", "/tmp"],
   "env": {},
-  "enabled": true
+  "enabled": true,
+  "deferred": true
 }
 ```
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `name` | string | Display name for the server. |
-| `command` | string | Executable to launch (e.g., `npx`, `python3`, `node`). |
-| `args` | array of strings | Command-line arguments. |
-| `env` | object | Additional environment variables to set when spawning the process. |
-| `enabled` | boolean | Whether to connect to this server on startup. |
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `name` | string | | Display name for the server. |
+| `command` | string | | Executable to launch (e.g., `npx`, `python3`, `node`). |
+| `args` | array of strings | `[]` | Command-line arguments. |
+| `env` | object | `{}` | Additional environment variables to set when spawning the process. |
+| `enabled` | boolean | `true` | Whether to connect to this server on startup. |
+| `deferred` | boolean | `true` | Load tool schemas lazily on first use. Set to `false` to load all schemas eagerly on connect. |
 
 See [[MCP Integration]] for full documentation on MCP support.
 

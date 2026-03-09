@@ -30,8 +30,8 @@ freecad-ai/
 │   │   └── providers.py           # Provider registry (6 providers + custom)
 │   │
 │   ├── tools/                     # Tool calling system
-│   │   ├── registry.py            # ToolParam, ToolDefinition, ToolResult, ToolRegistry
-│   │   ├── freecad_tools.py       # 21 tool handlers
+│   │   ├── registry.py            # ToolParam, ToolDefinition (with lazy_params), ToolResult, ToolRegistry
+│   │   ├── freecad_tools.py       # 33 tool handlers
 │   │   └── setup.py              # Default registry factory (built-in + MCP)
 │   │
 │   ├── ui/                        # Qt user interface
@@ -54,8 +54,8 @@ freecad-ai/
 │   └── mcp/                       # Model Context Protocol
 │       ├── protocol.py            # JSON-RPC 2.0 helpers
 │       ├── transport.py           # STDIO transports (client + server)
-│       ├── client.py              # MCPClient: connect, discover, call
-│       ├── manager.py             # MCPManager singleton: multi-server management
+│       ├── client.py              # MCPClient: connect, discover, call, deferred schemas, search
+│       ├── manager.py             # MCPManager singleton: multi-server, deferred registration, search
 │       └── server.py              # MCPServer: expose tools to external clients
 │
 ├── skills/                        # Built-in skill definitions (6 skills)
@@ -73,12 +73,13 @@ freecad-ai/
 │
 └── tests/                         # Test suite
     ├── conftest.py                # Shared fixtures
-    ├── unit/                      # 171 unit tests (pure Python, no FreeCAD)
+    ├── unit/                      # unit tests (pure Python, no FreeCAD)
     │   ├── test_config.py         # 20 tests
     │   ├── test_conversation.py   # 35 tests
     │   ├── test_executor.py       # 19 tests
     │   ├── test_registry.py       # 26 tests
     │   ├── test_protocol.py       # 25 tests
+    │   ├── test_mcp_deferred.py   # 24 tests (deferred loading, search, lazy params)
     │   ├── test_agents_md.py      # 24 tests
     │   ├── test_skills.py         # 19 tests
     │   └── test_i18n.py           # 3 tests
@@ -302,11 +303,15 @@ The `ToolRegistry` can export its tools in three formats:
 - `to_anthropic_schema()` -- Anthropic tool_use format
 - `to_mcp_schema()` -- MCP tools/list format
 
-All three use the same underlying `_params_to_json_schema()` function that converts `ToolParam` objects to JSON Schema.
+All three use the same underlying `_params_to_json_schema()` function that converts `ToolParam` objects to JSON Schema. All three call `ToolDefinition.resolve_params()` before serializing, which triggers lazy parameter loading for deferred MCP tools.
+
+The registry also supports `search_tools(query)` for keyword-based tool discovery across all registered tools.
 
 ### MCP Tool Integration
 
 MCP tools from external servers are registered as regular `ToolDefinition` objects with `category="mcp"` and `server__tool` namespacing. The agentic loop does not need any special handling -- MCP tools are executed through the same `ToolRegistry.execute()` path as built-in tools.
+
+When a server is configured with `"deferred": true` (the default), MCP tools are registered with a `lazy_params` callable instead of eagerly-loaded parameters. The `ToolDefinition.resolve_params()` method invokes this callable on first access, fetching the full input schema from the cached `tools/list` response. This avoids parsing and storing schemas for tools that may never be used.
 
 ## Configuration
 
@@ -324,7 +329,7 @@ All settings live in `~/.config/FreeCAD/FreeCADAI/`:
 
 The test suite is split into two categories:
 
-### Unit Tests (171 tests)
+### Unit Tests
 
 Pure Python tests that do not require FreeCAD. They test the core logic modules using mocks:
 
@@ -334,7 +339,7 @@ pytest tests/unit/ -v
 
 These run by default (integration tests are excluded via `addopts = "-m 'not integration'"` in `pyproject.toml`).
 
-Modules tested: `config`, `conversation`, `executor`, `registry`, `protocol`, `agents_md`, `skills`, `i18n`.
+Modules tested: `config`, `conversation`, `executor`, `registry`, `protocol`, `mcp_deferred`, `agents_md`, `skills`, `i18n`, `select_geometry`, `new_tools`.
 
 ### Integration Tests (29 tests)
 
