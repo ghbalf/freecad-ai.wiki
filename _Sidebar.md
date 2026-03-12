@@ -10,6 +10,7 @@
   * [[Skills]]
   * [[Skills Reference]]
   * [[Creating Skills]]
+  * [[Creating Custom Tools]]
   * [[AGENTS.md|AGENTS-md]]
   * [[MCP Integration]]
 * **Tutorials**

@@ -17,6 +17,7 @@ FreeCAD AI is a workbench that adds an AI chat assistant to [FreeCAD](https://ww
 - **Session resume** -- conversations auto-save; reload any of the last 20 sessions
 - **Multiple LLM providers** -- Ollama, Anthropic, OpenAI, Gemini, OpenRouter, or any OpenAI-compatible endpoint
 - **AGENTS.md support** -- project-level instructions with include directives and variable substitution
+- **User extension tools** -- register your own Python functions as LLM-callable tools (`.py` or `.FCMacro`)
 - **MCP integration** -- connect external Model Context Protocol servers to extend available tools
 - **Zero external dependencies** -- uses only Python stdlib (`urllib`, `json`, `threading`, `ssl`)
 

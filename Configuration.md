@@ -12,7 +12,7 @@ Open the settings dialog in any of these ways:
 - **Toolbar**: click the "AI Settings" button in the FreeCAD AI toolbar
 - **Chat panel footer**: click the gear icon at the bottom of the chat dock widget
 
-The dialog has five sections: LLM Provider, Parameters, Behavior, MCP Servers, and a Test Connection button.
+The dialog has six sections: LLM Provider, Parameters, Behavior, MCP Servers, User Tools, and a Test Connection button.
 
 ![Settings dialog](https://raw.githubusercontent.com/wiki/ghbalf/freecad-ai/images/settings-dialog.png)
 
@@ -47,6 +47,21 @@ A list of configured Model Context Protocol servers. See [[MCP Integration]] for
 - **Remove** -- removes the selected server from the list.
 
 Each server in the list shows its status tags (e.g., `(deferred)`, `(disabled)`).
+
+### User Tools Section
+
+Register your own Python functions as LLM-callable tools. Files in `~/.config/FreeCAD/FreeCADAI/tools/` are automatically discovered and validated.
+
+- **Tool list** -- shows all discovered tool files with status indicators:
+  - `✓` valid (green) -- tool loaded successfully
+  - `⚠` warning (yellow) -- loaded with warnings (e.g., missing docstring)
+  - `✗` error (red) -- validation failed (e.g., syntax error, no typed functions)
+- **Add...** -- opens a file picker to copy a `.py` or `.FCMacro` file into the tools directory.
+- **Remove** -- deletes the selected file from the tools directory.
+- **Reload** -- re-scans and re-validates all tool files.
+- **Also scan FreeCAD macro directory** -- when checked, also scans `~/.config/FreeCAD/Macro/` for compatible tool functions.
+
+See [[Creating Custom Tools]] for the function convention and examples.
 
 ### Test Connection
 
@@ -190,7 +205,9 @@ This file is created automatically on first launch. You can edit it by hand, but
   "max_retries": 3,
   "enable_tools": true,
   "thinking": "off",
-  "mcp_servers": []
+  "mcp_servers": [],
+  "user_tools_disabled": [],
+  "scan_freecad_macros": false
 }
 ```
 
@@ -210,6 +227,8 @@ This file is created automatically on first launch. You can edit it by hand, but
 | `enable_tools` | boolean | `true` | When `true`, the assistant uses structured tool calls. When `false`, it falls back to generating raw Python code. |
 | `thinking` | string | `"off"` | LLM reasoning mode. `"off"` = no reasoning (fastest). `"on"` = standard thinking. `"extended"` = extended thinking with higher token budget. See Thinking Mode below. |
 | `mcp_servers` | array | `[]` | List of MCP server configurations. See MCP Servers below. |
+| `user_tools_disabled` | array of strings | `[]` | Filenames of user tool files to skip when loading (e.g., `["broken_tool.py"]`). |
+| `scan_freecad_macros` | boolean | `false` | Also scan FreeCAD's macro directory (`~/.config/FreeCAD/Macro/`) for compatible tool functions. |
 
 ### MCP Server Entry Format
 
@@ -268,6 +287,7 @@ FreeCAD AI creates several directories under `~/.config/FreeCAD/FreeCADAI/`:
 | `~/.config/FreeCAD/FreeCADAI/` | Root config directory. Contains `config.json`. |
 | `~/.config/FreeCAD/FreeCADAI/conversations/` | Auto-saved chat sessions. The last 20 sessions are available for reload via the "Load" button in the chat footer. |
 | `~/.config/FreeCAD/FreeCADAI/skills/` | User-created skills. Each skill is a subdirectory containing a `SKILL.md` file. See [[Skills]]. |
+| `~/.config/FreeCAD/FreeCADAI/tools/` | User extension tools. `.py` and `.FCMacro` files with typed functions. See [[Creating Custom Tools]]. |
 | `~/.config/FreeCAD/FreeCADAI/logs/` | Session logs. `latest_session.json` contains the most recent session's tool call log. |
 
 ---
