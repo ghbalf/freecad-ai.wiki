@@ -319,7 +319,51 @@ Vision detection resets when you change the provider or model (since different m
 
 If your LLM does not support vision, you can configure an MCP server that provides a `describe_image` tool. The workbench automatically searches registered MCP tools for one with `describe_image` in the name. When found, images are routed through that tool transparently — you do not need to invoke it manually.
 
-See [[MCP Integration]] for how to add MCP servers.
+A compatible MCP vision server is available at [ghbalf/llm-vision-mcp](https://github.com/ghbalf/llm-vision-mcp). It routes images to a vision-capable model (OpenAI, Anthropic, Google, Ollama, or any OpenAI-compatible endpoint) and returns text descriptions.
+
+#### Installing llm-vision-mcp
+
+```bash
+git clone https://github.com/ghbalf/llm-vision-mcp.git
+cd llm-vision-mcp
+npm install
+npm run build
+```
+
+#### Configuring in FreeCAD AI
+
+Open **Settings > MCP Servers** and click **Add...**. Fill in:
+
+| Field | Value |
+|-------|-------|
+| **Name** | `llm-vision-mcp` |
+| **Command** | `node` |
+| **Args** | `dist/index.js --provider openai --openai-api-key sk-...` |
+| **Deferred** | checked (recommended) |
+
+Adjust the args for your vision provider. Examples:
+
+```
+# OpenAI (default model: gpt-4o)
+dist/index.js --provider openai --openai-api-key sk-...
+
+# Anthropic (default model: claude-sonnet-4-latest)
+dist/index.js --provider anthropic --anthropic-api-key sk-ant-...
+
+# Google Gemini (default model: gemini-2.0-flash)
+dist/index.js --provider google --google-api-key AIza...
+
+# Ollama local (default model: llava)
+dist/index.js --provider ollama
+```
+
+The `--provider` and API key can also be set via environment variables (`VISION_DEFAULT_PROVIDER`, `OPENAI_API_KEY`, etc.) or a `.env` file in the llm-vision-mcp directory.
+
+**Important:** The `dist/index.js` path must be absolute (e.g., `/home/you/llm-vision-mcp/dist/index.js`) or relative to your working directory.
+
+After adding the server, click **Test Connection**. If the vision probe detects that your main LLM does not support vision, the workbench will automatically find the `describe_image` tool from the MCP server and use it to describe images before sending them to the LLM.
+
+See [[MCP Integration]] for general MCP server documentation.
 
 ---
 
