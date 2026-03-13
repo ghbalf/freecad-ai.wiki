@@ -40,6 +40,7 @@ The dialog has six sections: LLM Provider, Parameters, Behavior, MCP Servers, Us
 | **Thinking** | Controls LLM reasoning chains. See the Thinking Mode section below. | Off |
 | **Viewport capture** | Automatically attach viewport screenshots to chat messages. `Off` = disabled, `Every Message` = always, `After Changes` = only when tools modify the document. | Off |
 | **Capture resolution** | Resolution preset for viewport screenshots: `Low` (400x300), `Medium` (800x600), `High` (1600x1200). | Medium |
+| **Model supports vision** | Whether the LLM can process images natively. Auto-detected via Test Connection probe, or set manually. See Vision Routing below. | Not tested |
 
 ### MCP Servers Section
 
@@ -71,6 +72,11 @@ Click **Test Connection** to verify your provider settings. The workbench sends 
 
 - **Green text** -- connection successful, shows a snippet of the response.
 - **Red text** -- connection failed, shows the error message.
+
+After a successful connection test, a **vision probe** runs automatically. A small image containing a random 3-digit number is sent to the LLM. If the LLM reads the number correctly, vision is marked as supported. The result appears below the connection status:
+
+- **"Vision: supported"** (green) -- the model can process images natively.
+- **"Vision: not supported"** (gray) -- the model cannot process images. If an MCP server provides a `describe_image` tool, images will be auto-described via that tool instead.
 
 The test temporarily applies whatever values are currently in the dialog (you do not need to save first).
 
@@ -211,7 +217,9 @@ This file is created automatically on first launch. You can edit it by hand, but
   "viewport_resolution": "medium",
   "mcp_servers": [],
   "user_tools_disabled": [],
-  "scan_freecad_macros": false
+  "scan_freecad_macros": false,
+  "vision_detected": null,
+  "vision_override": null
 }
 ```
 
@@ -235,6 +243,8 @@ This file is created automatically on first launch. You can edit it by hand, but
 | `mcp_servers` | array | `[]` | List of MCP server configurations. See MCP Servers below. |
 | `user_tools_disabled` | array of strings | `[]` | Filenames of user tool files to skip when loading (e.g., `["broken_tool.py"]`). |
 | `scan_freecad_macros` | boolean | `false` | Also scan FreeCAD's macro directory (`~/.config/FreeCAD/Macro/`) for compatible tool functions. |
+| `vision_detected` | boolean or null | `null` | Result of the vision probe. `null` = not tested, `true` = vision supported, `false` = vision not supported. Set automatically by Test Connection. |
+| `vision_override` | boolean or null | `null` | Manual override for vision support. When set, takes precedence over `vision_detected`. Set via the "Model supports vision" checkbox in Settings. |
 
 ### MCP Server Entry Format
 
@@ -281,6 +291,35 @@ How thinking is implemented depends on the provider:
 - **Ollama (qwen3)**: uses `/think` and `/no_think` tags in the system prompt.
 
 Not all models support thinking. If your model does not support it, the setting is silently ignored.
+
+---
+
+## Vision Routing
+
+FreeCAD AI can attach images (viewport screenshots, pasted images, drag-and-drop) to chat messages. How these images are handled depends on whether the LLM supports vision:
+
+### Detection
+
+Vision support is detected automatically when you click **Test Connection** in Settings. After a successful connection test, a small image containing a random 3-digit number is sent to the LLM. If the LLM reads the number correctly, vision is marked as supported.
+
+You can also manually set vision support via the **"Model supports vision"** checkbox in the Behavior section of Settings. A **Reset** button appears when you have set a manual override, allowing you to return to the auto-detected value.
+
+Vision detection resets when you change the provider or model (since different models have different capabilities). The manual override is preserved across provider/model changes.
+
+### Image Handling by Scenario
+
+| Scenario | Behavior |
+|----------|----------|
+| **Vision supported** | Images are sent inline to the LLM as base64 content blocks (native vision). |
+| **Vision not supported, MCP fallback available** | Images are automatically described by an MCP tool (e.g., `describe_image` from `llm-vision-mcp`) and the text description is sent to the LLM instead. A note appears in the chat for each described image. |
+| **Vision not supported, no MCP fallback** | Image controls (Capture, Attach, drag-drop, paste) are disabled. A tooltip explains how to enable vision. |
+| **Vision not tested** | Image controls remain enabled (optimistic). On first image use, a hint suggests running Test Connection to enable auto-detection. |
+
+### MCP Fallback
+
+If your LLM does not support vision, you can configure an MCP server that provides a `describe_image` tool. The workbench automatically searches registered MCP tools for one with `describe_image` in the name. When found, images are routed through that tool transparently — you do not need to invoke it manually.
+
+See [[MCP Integration]] for how to add MCP servers.
 
 ---
 

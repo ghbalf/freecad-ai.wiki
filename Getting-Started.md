@@ -193,6 +193,10 @@ The skill is automatically discovered and available via `/my-skill` in the chat.
   - **Every message** (blue text) -- attaches a viewport screenshot to every chat message you send.
   - **After changes** (green text) -- attaches a screenshot only after tool calls modify the document.
   This is a session-only override; the persistent default is set in Settings > Behavior > Viewport capture.
+- The **Attach button** opens a file picker to attach an image to your message.
+- **Drag-and-drop** and **paste** (Ctrl+V) also work for adding images.
+
+Image controls (Capture, Attach, drag-drop, paste) are automatically disabled if the LLM does not support vision and no MCP fallback is available. Run **Test Connection** in Settings to detect vision support. See [Configuration — Vision Routing](Configuration#vision-routing) for details.
 
 ### Footer Controls
 
