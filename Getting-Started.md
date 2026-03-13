@@ -188,6 +188,11 @@ The skill is automatically discovered and available via `/my-skill` in the chat.
 - The **mode dropdown** (Plan/Act) switches execution modes.
 - The **gear icon** opens the settings dialog.
 - The **stop button** (appears during generation) cancels the current LLM request.
+- The **Capture button** cycles viewport screenshot mode. Click repeatedly to switch between three states:
+  - **Off** (default styling) -- no automatic screenshots.
+  - **Every message** (blue text) -- attaches a viewport screenshot to every chat message you send.
+  - **After changes** (green text) -- attaches a screenshot only after tool calls modify the document.
+  This is a session-only override; the persistent default is set in Settings > Behavior > Viewport capture.
 
 ### Footer Controls
 

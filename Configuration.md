@@ -38,6 +38,8 @@ The dialog has six sections: LLM Provider, Parameters, Behavior, MCP Servers, Us
 |-------|-------------|---------|
 | **Auto-execute code in Act mode** | When checked, the assistant executes tool calls immediately without asking for confirmation. When unchecked, each tool call shows a confirmation dialog. | Off |
 | **Thinking** | Controls LLM reasoning chains. See the Thinking Mode section below. | Off |
+| **Viewport capture** | Automatically attach viewport screenshots to chat messages. `Off` = disabled, `Every Message` = always, `After Changes` = only when tools modify the document. | Off |
+| **Capture resolution** | Resolution preset for viewport screenshots: `Low` (400x300), `Medium` (800x600), `High` (1600x1200). | Medium |
 
 ### MCP Servers Section
 
@@ -205,6 +207,8 @@ This file is created automatically on first launch. You can edit it by hand, but
   "max_retries": 3,
   "enable_tools": true,
   "thinking": "off",
+  "viewport_capture": "off",
+  "viewport_resolution": "medium",
   "mcp_servers": [],
   "user_tools_disabled": [],
   "scan_freecad_macros": false
@@ -226,6 +230,8 @@ This file is created automatically on first launch. You can edit it by hand, but
 | `max_retries` | integer | `3` | Number of times to retry a failed tool call before giving up. |
 | `enable_tools` | boolean | `true` | When `true`, the assistant uses structured tool calls. When `false`, it falls back to generating raw Python code. |
 | `thinking` | string | `"off"` | LLM reasoning mode. `"off"` = no reasoning (fastest). `"on"` = standard thinking. `"extended"` = extended thinking with higher token budget. See Thinking Mode below. |
+| `viewport_capture` | string | `"off"` | Auto-capture viewport screenshots. `"off"` = disabled. `"every_message"` = attach screenshot with every message. `"after_changes"` = attach after tool calls modify the document. Can be overridden per-session via the Capture button. |
+| `viewport_resolution` | string | `"medium"` | Resolution preset for viewport screenshots. `"low"` = 400x300. `"medium"` = 800x600. `"high"` = 1600x1200. |
 | `mcp_servers` | array | `[]` | List of MCP server configurations. See MCP Servers below. |
 | `user_tools_disabled` | array of strings | `[]` | Filenames of user tool files to skip when loading (e.g., `["broken_tool.py"]`). |
 | `scan_freecad_macros` | boolean | `false` | Also scan FreeCAD's macro directory (`~/.config/FreeCAD/Macro/`) for compatible tool functions. |
