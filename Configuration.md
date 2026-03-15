@@ -30,6 +30,7 @@ The dialog has six sections: LLM Provider, Parameters, Behavior, MCP Servers, Us
 | Field | Description | Default |
 |-------|-------------|---------|
 | **Max Output Tokens** | Maximum number of tokens the LLM can generate per response. Range: 256--262,144. This controls output length only, not the context window. | 4096 |
+| **Context Window** | Context window size in tokens. Older messages are automatically compacted when the conversation exceeds this limit. Set to your model's context limit, or lower to control API costs (e.g., 200,000 for Claude to avoid the expensive >200k tier). Range: 4,000--1,000,000. | 20,000 |
 | **Temperature** | Controls randomness. Lower values (0.1--0.3) produce more deterministic output; higher values (0.7--1.0) produce more creative output. Range: 0.0--2.0. | 0.3 |
 
 ### Behavior Section
@@ -208,6 +209,7 @@ This file is created automatically on first launch. You can edit it by hand, but
   },
   "mode": "plan",
   "max_tokens": 4096,
+  "context_window": 20000,
   "temperature": 0.3,
   "auto_execute": false,
   "max_retries": 3,
@@ -218,6 +220,7 @@ This file is created automatically on first launch. You can edit it by hand, but
   "mcp_servers": [],
   "user_tools_disabled": [],
   "scan_freecad_macros": false,
+  "hooks_disabled": [],
   "vision_detected": null,
   "vision_override": null
 }
@@ -233,6 +236,7 @@ This file is created automatically on first launch. You can edit it by hand, but
 | `provider.model` | string | `"claude-sonnet-4-20250514"` | Model name to use for completions. |
 | `mode` | string | `"plan"` | Operating mode. `"plan"` shows generated code for review before execution. `"act"` executes tool calls directly (with optional confirmation dialog). |
 | `max_tokens` | integer | `4096` | Maximum output tokens per LLM response. Does not affect context window size. Range: 256--262,144. |
+| `context_window` | integer | `20000` | Context window size in tokens. Conversation is automatically compacted when it exceeds this limit. Set to model's limit or lower to control costs. Range: 4,000--1,000,000. |
 | `temperature` | float | `0.3` | Sampling temperature. Lower = more deterministic, higher = more creative. Range: 0.0--2.0. |
 | `auto_execute` | boolean | `false` | When `true` and mode is `"act"`, tool calls execute without a confirmation dialog. |
 | `max_retries` | integer | `3` | Number of times to retry a failed tool call before giving up. |
@@ -243,6 +247,7 @@ This file is created automatically on first launch. You can edit it by hand, but
 | `mcp_servers` | array | `[]` | List of MCP server configurations. See MCP Servers below. |
 | `user_tools_disabled` | array of strings | `[]` | Filenames of user tool files to skip when loading (e.g., `["broken_tool.py"]`). |
 | `scan_freecad_macros` | boolean | `false` | Also scan FreeCAD's macro directory (`~/.config/FreeCAD/Macro/`) for compatible tool functions. |
+| `hooks_disabled` | array of strings | `[]` | Hook directory names to skip when loading (e.g., `["log-tool-calls"]`). |
 | `vision_detected` | boolean or null | `null` | Result of the vision probe. `null` = not tested, `true` = vision supported, `false` = vision not supported. Set automatically by Test Connection. |
 | `vision_override` | boolean or null | `null` | Manual override for vision support. When set, takes precedence over `vision_detected`. Set via the "Model supports vision" checkbox in Settings. |
 
@@ -415,6 +420,94 @@ The best version is automatically written to `SKILL.md`. You can always restore 
 
 ---
 
+## Hooks
+
+Hooks are user-defined Python scripts that fire on lifecycle events. They can block dangerous operations, modify user input, or log activity.
+
+### Hook Structure
+
+Each hook is a named directory under `~/.config/FreeCAD/FreeCADAI/hooks/` containing a `hook.py` file:
+
+```
+~/.config/FreeCAD/FreeCADAI/hooks/
+├── safety-guard/
+│   └── hook.py
+└── my-logger/
+    └── hook.py
+```
+
+Built-in hooks ship with the workbench (in the repo's `hooks/` directory) and are discovered automatically.
+
+### Writing a Hook
+
+Define functions named `on_<event>` in `hook.py`:
+
+```python
+def on_pre_tool_use(context):
+    """Block dangerous operations."""
+    if context["tool_name"] == "execute_code":
+        code = context["arguments"].get("code", "")
+        if "removeObject" in code:
+            return {"block": True, "reason": "Blocked: removeObject is dangerous"}
+    return {}
+
+def on_post_tool_use(context):
+    """Log every tool call."""
+    with open("/tmp/tool_log.txt", "a") as f:
+        f.write(f"{context['tool_name']}: {context['success']}\n")
+```
+
+### Events
+
+| Event | When | Can block? | Thread |
+|-------|------|-----------|--------|
+| **pre_tool_use** | Before a tool executes | Yes | Worker |
+| **post_tool_use** | After a tool completes | No | Worker |
+| **user_prompt_submit** | Before user message sent to LLM | Yes (block or modify) | Main |
+| **post_response** | After LLM response processed | No | Main |
+
+**Worker thread hooks** (`pre_tool_use`, `post_tool_use`) must NOT call FreeCAD GUI APIs (`App.ActiveDocument`, `FreeCADGui`). They can read/write files, log, or make HTTP requests.
+
+**Main thread hooks** (`user_prompt_submit`, `post_response`) can safely access the FreeCAD API.
+
+### Return Values
+
+| Return | Effect | Events |
+|--------|--------|--------|
+| `{"block": True, "reason": "..."}` | Block the action | `pre_tool_use`, `user_prompt_submit` |
+| `{"modify": "new text"}` | Replace the user's message text | `user_prompt_submit` |
+| `{}` or `None` | No effect | All |
+
+Multiple hooks on the same event run in alphabetical order by directory name. If any hook blocks, the action is blocked. Modifications chain (each hook sees the previous hook's output).
+
+### Context Keys
+
+**pre_tool_use:** `tool_name` (str), `arguments` (dict), `turn` (int)
+
+**post_tool_use:** `tool_name`, `arguments`, `success` (bool), `output` (str), `error` (str), `turn`
+
+**user_prompt_submit:** `text` (str), `images` (list), `mode` ("plan"/"act")
+
+**post_response:** `response_text` (str), `tool_calls_count` (int), `mode`
+
+### Managing Hooks
+
+In **Settings > Hooks**:
+- **Add** -- copy a `hook.py` file into a new hook directory
+- **Edit** -- open `hook.py` in your system editor
+- **Remove** -- delete the hook directory (built-in hooks can only be disabled)
+- **Reload** -- re-scan and reload all hooks without restarting FreeCAD
+
+Disable a hook by adding its name to `hooks_disabled` in `config.json`, or by unchecking it in Settings.
+
+### Built-in Hooks
+
+| Hook | Event | Description |
+|------|-------|-------------|
+| `log-tool-calls` | `post_tool_use` | Logs tool calls to the FreeCAD Report View |
+
+---
+
 ## Other Configuration Directories
 
 FreeCAD AI creates several directories under `~/.config/FreeCAD/FreeCADAI/`:
@@ -425,6 +518,7 @@ FreeCAD AI creates several directories under `~/.config/FreeCAD/FreeCADAI/`:
 | `~/.config/FreeCAD/FreeCADAI/conversations/` | Auto-saved chat sessions. The last 20 sessions are available for reload via the "Load" button in the chat footer. |
 | `~/.config/FreeCAD/FreeCADAI/skills/` | User-created skills. Each skill is a subdirectory containing a `SKILL.md` file. See [[Skills]]. |
 | `~/.config/FreeCAD/FreeCADAI/tools/` | User extension tools. `.py` and `.FCMacro` files with typed functions. See [[Creating Custom Tools]]. |
+| `~/.config/FreeCAD/FreeCADAI/hooks/` | User-defined hooks. Each hook is a subdirectory containing a `hook.py` file. See Hooks section above. |
 | `~/.config/FreeCAD/FreeCADAI/logs/` | Session logs. `latest_session.json` contains the most recent session's tool call log. |
 
 ---
