@@ -367,6 +367,54 @@ See [[MCP Integration]] for general MCP server documentation.
 
 ---
 
+## Skill Optimizer
+
+The `/optimize-skill` command automatically improves a skill's SKILL.md instructions by iteratively running test cases, scoring results, and using the LLM to fix errors.
+
+### How to Use
+
+1. Type `/optimize-skill` in the chat (Act mode)
+2. Select a skill from the dropdown and add test cases (e.g., `100x60x40mm, 2mm walls, snap-fit lid`)
+3. Configure iterations, runs per test, and strategy
+4. Click **Start Optimization**
+
+The optimizer runs all iterations automatically inside a single tool call. Each iteration:
+- Evaluates the SKILL.md against all test cases
+- Scores: completion, error rate, geometric correctness, efficiency
+- Asks the LLM to fix errors in the SKILL.md
+- Keeps improved versions, discards regressions
+
+### Dialog Settings
+
+| Field | Default | Description |
+|-------|---------|-------------|
+| **Skill** | -- | Skill to optimize |
+| **Test cases** | -- | Arguments to test with (at least one required) |
+| **Iterations** | 10 | Number of evaluate-modify cycles |
+| **Runs per test** | 2 | Runs per test case (averaged for noise reduction) |
+| **Strategy** | Balanced | Conservative (targeted fixes only), Balanced (+ periodic restructuring), Aggressive (frequent restructuring) |
+
+**Advanced settings:**
+
+| Field | Default | Description |
+|-------|---------|-------------|
+| **Tool call budget** | 30 | Max tool calls per evaluation run |
+| **Run timeout** | 300s | Max seconds per evaluation run |
+| **Keep tolerance** | 0.05 | Score margin for keeping lateral moves |
+| **Network retries** | 2 | Extra retry attempts on network/timeout errors (exponential backoff: 5s, 10s, 20s...) |
+
+### Version History
+
+The optimizer saves all versions under `~/.config/FreeCAD/FreeCADAI/skills/<name>/.optimize/`:
+
+- `SKILL.md.original` -- backup of the original (never overwritten)
+- `v1.md`, `v2.md`, ... -- each iteration's SKILL.md
+- `history.json` -- score progression, kept/discarded status, model info
+
+The best version is automatically written to `SKILL.md`. You can always restore the original from `SKILL.md.original`.
+
+---
+
 ## Other Configuration Directories
 
 FreeCAD AI creates several directories under `~/.config/FreeCAD/FreeCADAI/`:
