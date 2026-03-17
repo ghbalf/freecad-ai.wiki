@@ -369,13 +369,56 @@ lid_type: str = screw  # string parameter
 
 Use `#### when param == "value"` to add checks that only apply for specific parameter values. The `when` block is scoped to its parent `### ObjectName` section.
 
-### Expressions
+### Expression Language
 
-Volume and bbox values can use arithmetic expressions with parameter names:
+Volume and bbox values use a small, safe arithmetic language. Expressions are parsed via Python's `ast` module -- no code is ever executed, only arithmetic is evaluated from the syntax tree.
 
-- **Operators**: `+`, `-`, `*`, `/`, `**` (power), `%`
-- **Constants**: `pi`
-- **Functions**: `sqrt()`, `abs()`, `min()`, `max()`
+#### What you can use
+
+| Category | Syntax | Example |
+|----------|--------|---------|
+| **Arithmetic** | `+`, `-`, `*`, `/` | `L - 2*T` |
+| **Power** | `**` | `PR**2` (PR squared) |
+| **Modulo** | `%` | `L % 10` |
+| **Parentheses** | `(` `)` | `(L - 2*T) * (W - 2*T)` |
+| **Unary minus** | `-` | `-T` |
+| **Constants** | `pi` | `pi * R**2` |
+| **Functions** | `sqrt()`, `abs()`, `min()`, `max()` | `sqrt(L**2 + W**2)` |
+| **Parameters** | Any name from `## Parameters` | `L`, `W`, `H`, `T` |
+
+#### Examples
+
+```
+# Rectangular shell (4 walls + floor, open top)
+L*W*H - (L-2*T)*(W-2*T)*(H-T)
+
+# Shell + 4 cylindrical screw posts
+L*W*H - (L-2*T)*(W-2*T)*(H-T) + 4*pi*PR**2*(H-T)
+
+# Circle area
+pi * R**2
+
+# Diagonal of a rectangle
+sqrt(L**2 + W**2)
+
+# Lid with lip
+L * W * T + (L-2*T-0.4) * (W-2*T-0.4) * 3
+```
+
+#### What you CANNOT use
+
+The expression language is intentionally limited for safety. The following are **not supported** and will cause a parse error:
+
+- **String operations** -- no concatenation, no string methods
+- **Comparisons** -- no `<`, `>`, `==`, `if/else` (use `when` blocks for conditional logic)
+- **Attribute access** -- no `obj.attr`, no `module.function()`
+- **Imports** -- no `import`, no `__import__`
+- **List/dict operations** -- no `[]`, no `{}`
+- **Any Python built-in** besides `sqrt`, `abs`, `min`, `max` -- no `len()`, `sum()`, `range()`, etc.
+- **Variables not declared in `## Parameters`** -- all variable names must be listed
+- **`^` for power** -- use `**` instead (`^` is bitwise XOR in Python)
+
+If you need more complex logic (conditionals, lookups), use `#### when` blocks to split the check into separate conditional rules, each with its own simple expression.
 
 ### Tolerances
 
