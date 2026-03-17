@@ -1,6 +1,6 @@
 # Tool Reference
 
-Complete reference for all 33 built-in tools available in the FreeCAD AI Workbench. These tools are used by the LLM in **Act mode** (with tool calling enabled) to perform FreeCAD operations safely, with each call wrapped in an undo transaction.
+Complete reference for all 34 built-in tools available in the FreeCAD AI Workbench. These tools are used by the LLM in **Act mode** (with tool calling enabled) to perform FreeCAD operations safely, with each call wrapped in an undo transaction.
 
 Tools are organized into six categories:
 - [Modeling Tools](#modeling-tools) -- create and modify 3D geometry
@@ -909,6 +909,27 @@ Get the current document state including all objects, their types, labels, and k
 - The LLM calls this to understand what already exists in the document before making modifications.
 - Returns "No document is open, or the document is empty." if no document is active.
 - This information is also automatically included in the system prompt with each message, so explicit calls are mainly useful after multi-step operations to verify intermediate state.
+
+---
+
+### report_skill_params
+
+Report the parameters used for the current skill execution. Called by the LLM at the end of a skill run so the system can validate the geometry result with `--validate`.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `params` | object | Yes | -- | Dict of parameter names and values used (e.g., `{"L": 100, "W": 80, "H": 40}`) |
+
+**Example:**
+```json
+{"params": {"L": 100, "W": 80, "H": 40, "T": 2, "lid_type": "screw"}}
+```
+
+**Notes:**
+- This tool is called by the LLM at the end of a skill execution to report what parameter values were used.
+- The stored parameters are consumed by the `--validate` flag to check geometry correctness against the skill's `VALIDATION.md` rules.
+- Skills should include an instruction in their Critical Rules section telling the LLM to call this tool after completing all construction steps.
+- Parameters are stored until consumed by validation or cleared on the next invocation.
 
 ---
 

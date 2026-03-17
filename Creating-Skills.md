@@ -10,6 +10,7 @@ Each skill lives in its own directory under `~/.config/FreeCAD/FreeCADAI/skills/
 ~/.config/FreeCAD/FreeCADAI/skills/
   my-skill/
     SKILL.md          # Required: LLM instructions
+    VALIDATION.md     # Optional: geometry validation rules
     handler.py        # Optional: Python handler
     references/       # Optional: additional docs loaded on demand
       dimensions.md
@@ -296,6 +297,126 @@ The `/skill-creator` follows an interview-and-iterate approach:
 The iterative testing loop is a key part of skill creation. After each test run, the LLM checks results with `get_document_state` and `measure`, notes what worked and what didn't, and asks for user feedback before improving.
 
 After the skill is created, you can immediately invoke it with the chosen command name.
+
+## Geometry Validation (VALIDATION.md)
+
+Skills can optionally include a `VALIDATION.md` file that defines expected geometry properties. This enables two features:
+
+1. **`--validate` flag** -- users can append `--validate` to any skill invocation to check the result
+2. **Optimizer scoring** -- the `/optimize-skill` command uses validation rules to measure geometry correctness
+
+### File Structure
+
+```
+my-skill/
+  SKILL.md
+  VALIDATION.md      # Optional: geometry validation rules
+  handler.py         # Optional: Python handler
+```
+
+### Format
+
+```markdown
+# Validation Rules
+
+## Parameters
+L: float              # required parameter
+W: float
+H: float
+T: float = 2          # optional with default
+lid_type: str = screw  # string parameter
+
+## Checks
+
+### Body count
+- total_bodies: 2
+
+### MyBody
+- exists: true
+- bbox: L, W, H (tolerance 0.5)
+- volume: L*W*H - (L-2*T)*(W-2*T)*(H-T) (tolerance 5%)
+- solid_count: 1
+- valid_solid: true
+
+#### when lid_type == "screw"
+- min_children: 4
+```
+
+### Parameter Types
+
+| Type | Widget in optimizer dialog | Example |
+|------|---------------------------|---------|
+| `float` | Spin box (decimal) | `L: float` |
+| `int` | Spin box (integer) | `count: int = 4` |
+| `str` | Dropdown (if known values) or text field | `lid_type: str = screw` |
+| `bool` | Checkbox | `add_vents: bool = false` |
+
+### Available Checks
+
+| Check | Description | Value format |
+|-------|-------------|--------------|
+| `exists` | Object with this label exists | `true` |
+| `bbox` | Bounding box dimensions match | `X, Y, Z (tolerance N)` -- absolute mm |
+| `volume` | Volume matches formula | `expression (tolerance N%)` -- relative % |
+| `solid_count` | Number of solids in shape | integer |
+| `valid_solid` | Shape is valid with at least 1 solid | `true` |
+| `total_bodies` | Count of PartDesign bodies in document | integer |
+| `has_holes` | Count of through-all pockets | integer |
+| `has_feature` | Named feature exists in body | `"FeatureName"` |
+| `min_children` | Minimum feature count in body | integer |
+
+### Conditional Rules
+
+Use `#### when param == "value"` to add checks that only apply for specific parameter values. The `when` block is scoped to its parent `### ObjectName` section.
+
+### Expressions
+
+Volume and bbox values can use arithmetic expressions with parameter names:
+
+- **Operators**: `+`, `-`, `*`, `/`, `**` (power), `%`
+- **Constants**: `pi`
+- **Functions**: `sqrt()`, `abs()`, `min()`, `max()`
+
+### Tolerances
+
+- **Absolute**: `(tolerance 0.5)` -- within 0.5mm
+- **Relative**: `(tolerance 5%)` -- within 5% of expected value
+
+### report_skill_params
+
+For `--validate` to work during normal use, your SKILL.md must instruct the LLM to call `report_skill_params` at the end:
+
+```markdown
+## Critical rules
+- After completing ALL construction steps, call `report_skill_params` with the parameters used: L, W, H, T, and lid_type.
+```
+
+The optimizer does not need this -- it already has the parameters from the dialog.
+
+### Using --validate
+
+Append `--validate` to any request that uses a skill:
+
+```
+make me an enclosure 100 80 40 snap-fit --validate
+```
+
+After the skill completes, validation results are shown in the chat:
+
+```
+Validation: 8/9 checks passed
+  ✓ total_bodies: 2
+  ✓ EnclosureBase exists
+  ✓ EnclosureBase bbox: 100.0 x 80.0 x 40.0
+  ✓ EnclosureBase volume: 38847.3 (expected 38400.0 ±5%)
+  ✓ EnclosureBase solid_count: 1
+  ✓ EnclosureBase valid_solid
+  ✗ EnclosureLid bbox: expected 100.0 x 80.0 x 5.0, got 100.0 x 80.0 x 2.0
+  ✓ EnclosureLid solid_count: 1
+  ✓ EnclosureLid valid_solid
+```
+
+---
 
 ## Testing Skills
 
