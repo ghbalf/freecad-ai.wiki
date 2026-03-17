@@ -23,7 +23,7 @@ The dialog has six sections: LLM Provider, Parameters, Behavior, MCP Servers, Us
 | Field | Description |
 |-------|-------------|
 | **Provider** | Dropdown to select the LLM backend. Changing this auto-fills Base URL and Model with defaults. |
-| **API Key** | Your provider's API key. Stored in plaintext in the config file. Leave empty for Ollama. |
+| **API Key** | Your provider's API key. Can also be `file:/path/to/token` (re-read each call) or `cmd:command` (run command, use stdout). Leave empty for Ollama. See [Dynamic API Keys](#dynamic-api-keys). |
 | **Base URL** | The API endpoint. Auto-filled from provider presets but can be overridden. |
 | **Model** | The model name to use. Auto-filled with the provider's recommended default. |
 
@@ -233,7 +233,7 @@ This file is created automatically on first launch. You can edit it by hand, but
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `provider.name` | string | `"anthropic"` | Provider identifier. One of: `anthropic`, `openai`, `ollama`, `gemini`, `openrouter`, `custom`. |
-| `provider.api_key` | string | `""` | API key for the provider. Stored in plaintext. Leave empty for Ollama. |
+| `provider.api_key` | string | `""` | API key for the provider. Supports `file:` and `cmd:` prefixes for dynamic tokens (see [Dynamic API Keys](#dynamic-api-keys)). Leave empty for Ollama. |
 | `provider.base_url` | string | `"https://api.anthropic.com"` | API endpoint URL. Auto-filled from provider presets. |
 | `provider.model` | string | `"claude-sonnet-4-20250514"` | Model name to use for completions. |
 | `mode` | string | `"plan"` | Operating mode. `"plan"` shows generated code for review before execution. `"act"` executes tool calls directly (with optional confirmation dialog). |
@@ -525,9 +525,59 @@ FreeCAD AI creates several directories under `~/.config/FreeCAD/FreeCADAI/`:
 
 ---
 
+## Dynamic API Keys
+
+Instead of pasting a literal API key, you can use dynamic token resolution. This is useful for OAuth tokens that expire and need periodic refresh.
+
+### Formats
+
+| Format | Description | Example |
+|--------|-------------|---------|
+| `sk-abc123` | Literal key (default behavior) | `sk-ant-api03-...` |
+| `file:/path/to/token` | Read token from file on each LLM call | `file:~/.config/gcloud/access_token` |
+| `cmd:command` | Run command, use stdout as token | `cmd:gcloud auth print-access-token` |
+
+The token is resolved **on every request**, so refreshed tokens are picked up automatically.
+
+### Examples
+
+**Google Cloud / Vertex AI** (token refreshed by `gcloud`):
+
+```
+cmd:gcloud auth print-access-token
+```
+
+**Azure OpenAI** (token refreshed by `az`):
+
+```
+cmd:az account get-access-token --query accessToken -o tsv
+```
+
+**External refresh script** (cron job writes token to a file):
+
+```
+file:~/.config/FreeCAD/FreeCADAI/oauth_token
+```
+
+With a cron job like:
+
+```bash
+*/30 * * * * your-refresh-script > ~/.config/FreeCAD/FreeCADAI/oauth_token
+```
+
+### Notes
+
+- `file:` supports `~` expansion (e.g., `file:~/token.txt`)
+- `cmd:` has a 10-second timeout to prevent hanging
+- `cmd:` runs in a shell, so pipes and subcommands work (e.g., `cmd:cat ~/.token | tr -d '\n'`)
+- If a `file:` path doesn't exist or a `cmd:` command fails, the request proceeds with an empty key (the LLM provider will return a 401 error)
+
+---
+
 ## Security Notes
 
-- **API keys are stored in plaintext** in `config.json`. Protect this file with appropriate file permissions (`chmod 600`).
+- **API keys are stored in plaintext** in `config.json`. When using `file:` or `cmd:` prefixes, only the prefix string is stored — the actual token is resolved at runtime. Protect your config file and token files with appropriate file permissions (`chmod 600`).
+- **`cmd:` runs shell commands** as your user. Only use commands you trust.
 - **Auto-execute mode** lets the LLM run arbitrary Python code in your FreeCAD session without confirmation. Use with caution, especially with cloud providers.
 - **MCP servers** are spawned as child processes. Only configure servers you trust.
 
