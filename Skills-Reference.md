@@ -1,6 +1,6 @@
 # Skills Reference
 
-Detailed documentation for all 6 built-in skills. Each skill is a set of instructions that the LLM follows to create specific FreeCAD models using the standard tool calling system.
+Detailed documentation for all 8 built-in skills. Each skill is a set of instructions that the LLM follows to create specific FreeCAD models using the standard tool calling system.
 
 ---
 
@@ -405,6 +405,84 @@ If you already have a skill that needs work:
 ```
 
 The LLM will ask follow-up questions about bracket dimensions, mounting hole patterns, material thickness, and then generate the complete skill files. After saving, it will propose test invocations and iterate based on results.
+
+---
+
+## /optimize-skill
+
+**Automatically optimize a skill's SKILL.md by running test cases, scoring results, and iteratively improving instructions.**
+
+Runs a multi-iteration loop: evaluate the skill against test cases, measure completion/error rate/geometry correctness, use the LLM to suggest SKILL.md improvements, re-evaluate, repeat. The best-scoring version is saved; the original is always backed up.
+
+### Usage
+
+```
+/optimize-skill
+/optimize-skill enclosure
+```
+
+Opens a configuration dialog where you select the skill, define test cases, set iteration count, strategy (conservative/balanced/aggressive), and metrics.
+
+### Scoring Metrics
+
+| Metric | Weight (with VALIDATION.md) | Weight (without) | Description |
+|--------|-----------------------------|-------------------|-------------|
+| Completion | 0.15 | 0.30 | Did the LLM finish without crashing? |
+| Error rate | 0.15 | 0.25 | Ratio of successful tool calls |
+| **Correctness** | **0.45** | disabled | Geometry validation pass rate |
+| Efficiency | 0.10 | 0.10 | Fewer tool calls = better |
+| Retries | 0.10 | 0.10 | Network retry count |
+| Visual | 0.05 | 0.05 | Visual similarity (if configured) |
+
+When a skill has a `VALIDATION.md`, correctness becomes the dominant metric, so broken geometry scores low even if the LLM "completes successfully."
+
+### Test Cases
+
+If the skill has a `VALIDATION.md`, the dialog shows structured parameter fields (extracted from the validation rules). Otherwise, test cases are entered as free text.
+
+---
+
+## /create-validation
+
+**Generate a draft VALIDATION.md for a skill by analyzing its SKILL.md construction steps.**
+
+This is a helper skill that reads an existing skill's SKILL.md, analyzes the geometry construction steps, and generates a starting-point VALIDATION.md with parameter definitions, body checks, bounding box expectations, and volume formulas.
+
+### Usage
+
+```
+/create-validation enclosure
+/create-validation gear
+```
+
+### Important Warnings
+
+**The generated VALIDATION.md is a DRAFT, not a finished product.** It will likely contain errors, especially in volume formulas. You must:
+
+1. **Review every check** -- does it match what the skill actually builds?
+2. **Verify all volume formulas by hand** -- calculate expected values for at least one set of dimensions and compare with the formula
+3. **Test with `--validate`** -- run the skill with known-good parameters and `--validate` to see if checks pass on correct geometry
+4. **Adjust tolerances** -- defaults (0.5mm for bbox, 5% for volume) may need tuning
+5. **Check conditional rules** -- verify each `when` block covers the right checks for each variant
+
+### Common Errors in Generated Files
+
+| Error | Why it happens |
+|-------|---------------|
+| Wrong volume formula | Complex geometry with posts, holes, lips, ridges is hard to calculate |
+| Wrong body labels | FreeCAD may rename bodies (e.g., "Body" instead of "EnclosureBase") |
+| Missing conditional branches | LLM may not identify all skill variants |
+| Tolerances too tight | Default 5% may not account for FreeCAD's fillet/chamfer volume changes |
+
+### Example Workflow
+
+```
+/create-validation enclosure        # Generate draft
+# Review the generated VALIDATION.md
+/enclosure 100 80 40 --validate     # Test against actual geometry
+# Edit VALIDATION.md to fix any failing checks
+/enclosure 60 40 25 snap-fit --validate  # Test another variant
+```
 
 ---
 
