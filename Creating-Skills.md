@@ -357,6 +357,7 @@ lid_type: str = screw  # string parameter
 |-------|-------------|--------------|
 | `exists` | Object with this label exists | `true` |
 | `bbox` | Bounding box dimensions match | `X, Y, Z (tolerance N)` -- absolute mm |
+| `bbox_position` | Absolute Z position of object | `Zmin, Zmax (tolerance N)` -- catches upside-down or misplaced parts |
 | `volume` | Volume matches formula | `expression (tolerance N%)` -- relative % |
 | `solid_count` | Number of solids in shape | integer |
 | `valid_solid` | Shape is valid with at least 1 solid | `true` |
