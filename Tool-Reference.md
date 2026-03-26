@@ -912,6 +912,28 @@ Get the current document state including all objects, their types, labels, and k
 
 ---
 
+### use_skill
+
+Load a skill's detailed instructions for a complex task. The model calls this autonomously when the user's request matches a skill (e.g., "create an enclosure"). The skill content (SKILL.md) is returned as the tool result, and the model follows the instructions step by step.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `name` | string | **Yes** | -- | Skill name (e.g. `enclosure`, `gear`, `fastener-hole`) |
+| `args` | string | No | `""` | User's parameters for the skill (e.g. `120x80x60mm, screw lid`) |
+
+**Example:**
+```json
+{"name": "enclosure", "args": "120x80x60mm, snap-fit lid"}
+```
+
+**Notes:**
+- The model decides autonomously when to invoke a skill — users don't need to type slash commands.
+- The skill's SKILL.md content is returned as the tool result. The model reads it and follows the step-by-step construction guide.
+- Users can still invoke skills directly with slash commands (e.g., `/enclosure 120x80x60mm`).
+- If a skill has a `handler.py`, it runs the handler instead of returning SKILL.md content.
+
+---
+
 ### report_skill_params
 
 Report the parameters used for the current skill execution. Called by the LLM at the end of a skill run so the system can validate the geometry result with `--validate`.

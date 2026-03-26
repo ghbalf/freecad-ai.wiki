@@ -45,6 +45,17 @@ The dialog has six sections: LLM Provider, Parameters, Behavior, MCP Servers, Us
 | **Capture resolution** | Resolution preset for viewport screenshots: `Low` (400x300), `Medium` (800x600), `High` (1600x1200). | Medium |
 | **Model supports vision** | Whether the LLM can process images natively. Auto-detected via Test Connection probe, or set manually. See Vision Routing below. | Not tested |
 
+### System Prompt Section
+
+The full system prompt (static instructions) is shown in an editable text field. You can customize the instructions sent to the LLM — for example, adding domain-specific rules or removing sections you don't need.
+
+- **Text field** — shows the current system prompt. Edit freely.
+- **Reset to Default** — regenerates the default prompt from code. Use this if your edits cause problems.
+
+Dynamic sections (document state, available skills, AGENTS.md) are always appended automatically and are not shown in this field.
+
+**Note:** The system prompt override is stored in `config.json` as `system_prompt_override`. An empty value means "use the default."
+
 ### MCP Servers Section
 
 A list of configured Model Context Protocol servers. See [[MCP Integration]] for details.
@@ -241,6 +252,7 @@ This file is created automatically on first launch. You can edit it by hand, but
   "user_tools_disabled": [],
   "scan_freecad_macros": false,
   "hooks_disabled": [],
+  "system_prompt_override": "",
   "vision_detected": null,
   "vision_override": null
 }
@@ -268,6 +280,7 @@ This file is created automatically on first launch. You can edit it by hand, but
 | `user_tools_disabled` | array of strings | `[]` | Filenames of user tool files to skip when loading (e.g., `["broken_tool.py"]`). |
 | `scan_freecad_macros` | boolean | `false` | Also scan FreeCAD's macro directory (`~/.config/FreeCAD/Macro/`) for compatible tool functions. |
 | `hooks_disabled` | array of strings | `[]` | Hook directory names to skip when loading (e.g., `["log-tool-calls"]`). |
+| `system_prompt_override` | string | `""` | Custom system prompt text. When non-empty, replaces the default static instructions. Dynamic sections (document state, skills, AGENTS.md) are still appended. Empty = use default. |
 | `vision_detected` | boolean or null | `null` | Result of the vision probe. `null` = not tested, `true` = vision supported, `false` = vision not supported. Set automatically by Test Connection. |
 | `vision_override` | boolean or null | `null` | Manual override for vision support. When set, takes precedence over `vision_detected`. Set via the "Model supports vision" checkbox in Settings. |
 
