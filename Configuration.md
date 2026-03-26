@@ -91,16 +91,34 @@ After verifying, click **Save** to persist settings or **Cancel** to discard cha
 
 ### Provider Comparison
 
-| Provider | API Key Required | API Style | Default Model | Tool Calling | Notes |
-|----------|-----------------|-----------|---------------|-------------|-------|
-| Ollama | No | OpenAI-compatible | `llama3` | Yes | Local, free, no data leaves your machine |
-| Anthropic | Yes | Native Anthropic | `claude-sonnet-4-20250514` | Yes | Best tool calling quality |
-| OpenAI | Yes | OpenAI | `gpt-4o` | Yes | Wide model selection |
-| Gemini | Yes | OpenAI-compatible | `gemini-2.0-flash` | Yes | Google AI, generous free tier |
-| OpenRouter | Yes | OpenAI-compatible | `anthropic/claude-sonnet-4-20250514` | Yes | Multi-provider gateway, pay-per-token |
-| Custom | Varies | OpenAI-compatible | (none) | No* | Any OpenAI-compatible endpoint |
+| Provider | API Key Required | Default Model | Tool Calling | Notes |
+|----------|-----------------|---------------|:---:|-------|
+| Ollama | No | `llama3` | Yes | Local, free, no data leaves your machine |
+| Anthropic | Yes | `claude-sonnet-4-20250514` | Yes | Best tool calling quality. Native API format. |
+| OpenAI | Yes | `gpt-4o` | Yes | Wide model selection |
+| Gemini | Yes | `gemini-2.0-flash` | Yes | Google AI, generous free tier |
+| OpenRouter | Yes | `anthropic/claude-sonnet-4-20250514` | Yes | Multi-provider gateway, pay-per-token |
+| Moonshot | Yes | `kimi-k2.5` | Yes | Kimi models. Temperature locked. |
+| DeepSeek | Yes | `deepseek-chat` | Yes | DeepSeek-V3 |
+| Qwen | Yes | `qwen-plus` | Yes | Alibaba DashScope (international endpoint) |
+| Groq | Yes | `llama-3.3-70b-versatile` | Yes | Ultra-fast inference |
+| Mistral | Yes | `mistral-large-latest` | Yes | Parallel tool calling |
+| Together | Yes | `meta-llama/Llama-3.3-70B-Instruct-Turbo` | Yes | Open model hosting |
+| Fireworks | Yes | `accounts/fireworks/models/llama-v3p3-70b-instruct` | Yes | Fast inference |
+| xAI | Yes | `grok-3` | Yes | Grok models |
+| Cohere | Yes | `command-a-03-2025` | Yes | OpenAI-compatible endpoint |
+| SambaNova | Yes | `Meta-Llama-3.3-70B-Instruct` | Yes | Fast inference |
+| MiniMax | Yes | `MiniMax-M1` | Yes | MiniMax models |
+| Llama | Yes | `Llama-4-Maverick-17B-128E-Instruct` | Yes | Meta's official Llama API |
+| GitHub | Yes (PAT) | `gpt-4o` | Yes | GitHub Models marketplace |
+| HuggingFace | Yes (`hf_...`) | `Qwen/Qwen2.5-72B-Instruct` | Yes | Serverless inference API |
+| Zhipu | Yes | `glm-5` | Yes | GLM models (international endpoint at z.ai) |
+| Custom | Varies | (none) | No* | Any OpenAI-compatible endpoint |
 
-\* Custom providers have tool calling disabled by default. If your custom endpoint supports tool calling, the assistant will fall back to code generation.
+\* Custom providers have tool calling disabled by default. The assistant will fall back to code generation.
+
+**Provider-specific constraints:**
+- **Moonshot (Kimi-K2.5)**: Temperature is fixed (1.0 with thinking, 0.6 without). The temperature field is greyed out in Settings when Moonshot is selected. Parameters `top_p`, `n`, `presence_penalty`, and `frequency_penalty` are also enforced automatically.
 
 ### Ollama (Local)
 
@@ -232,7 +250,7 @@ This file is created automatically on first launch. You can edit it by hand, but
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `provider.name` | string | `"anthropic"` | Provider identifier. One of: `anthropic`, `openai`, `ollama`, `gemini`, `openrouter`, `custom`. |
+| `provider.name` | string | `"anthropic"` | Provider identifier. One of: `anthropic`, `openai`, `ollama`, `gemini`, `openrouter`, `moonshot`, `deepseek`, `qwen`, `groq`, `mistral`, `together`, `fireworks`, `xai`, `cohere`, `sambanova`, `minimax`, `llama`, `github`, `huggingface`, `zhipu`, `custom`. |
 | `provider.api_key` | string | `""` | API key for the provider. Supports `file:` and `cmd:` prefixes for dynamic tokens (see [Dynamic API Keys](#dynamic-api-keys)). Leave empty for Ollama. |
 | `provider.base_url` | string | `"https://api.anthropic.com"` | API endpoint URL. Auto-filled from provider presets. |
 | `provider.model` | string | `"claude-sonnet-4-20250514"` | Model name to use for completions. |
