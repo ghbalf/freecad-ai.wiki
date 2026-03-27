@@ -39,6 +39,7 @@ The dialog has six sections: LLM Provider, Parameters, Behavior, MCP Servers, Us
 
 | Field | Description | Default |
 |-------|-------------|---------|
+| **Model supports tool calling** | When checked, the assistant uses structured tool calls in Act mode. When unchecked, falls back to generating Python code directly. Uncheck this for models that don't support OpenAI-style function calling. | On |
 | **Auto-execute code in Act mode** | When checked, the assistant executes tool calls immediately without asking for confirmation. When unchecked, each tool call shows a confirmation dialog. | Off |
 | **Thinking** | Controls LLM reasoning chains. See the Thinking Mode section below. | Off |
 | **Viewport capture** | Automatically attach viewport screenshots to chat messages. `Off` = disabled, `Every Message` = always, `After Changes` = only when tools modify the document. | Off |
