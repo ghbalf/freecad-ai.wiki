@@ -14,9 +14,11 @@ Open the settings dialog in any of these ways:
 
 The dialog has sections for: LLM Provider, Parameters, Behavior, System Prompt, MCP Servers, User Tools, Skills, Hooks, and a Test Connection button.
 
-![Settings dialog — top](images/settings-dialog.png)
+![Settings dialog — Provider, Parameters, System Prompt](images/settings-dialog.png)
 
-![Settings dialog — bottom](images/settings-dialog-2.png)
+![Settings dialog — Behavior, MCP Servers](images/settings-dialog-2.png)
+
+![Settings dialog — User Tools, Skills, Hooks, Test Connection](images/settings-dialog-3.png)
 
 ### LLM Provider Section
 
