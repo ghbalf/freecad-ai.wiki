@@ -1068,24 +1068,86 @@ Run arbitrary Python code in FreeCAD's Python interpreter. This is the fallback 
 
 ### undo
 
-Undo the last N operations in the active document. Each tool call that modifies geometry creates an undo transaction, so undo steps correspond to tool calls.
+Undo operations in the active document. Supports undoing by step count or by transaction name.
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
 | `steps` | integer | No | `1` | Number of operations to undo |
+| `until` | string | No | `""` | Undo back to this named transaction (substring match, overrides `steps`) |
 
-**Example:**
+**Examples:**
 ```json
-{
-  "steps": 3
-}
+{"steps": 3}
+```
+```json
+{"until": "Pocket"}
 ```
 
 **Notes:**
-- The actual number of undo steps is clamped to the available undo count. If you request 5 steps but only 3 are available, it undoes 3.
-- Returns an error if the undo stack is empty.
-- After undoing, `doc.recompute()` is called to update the model.
-- The LLM uses this when a tool call produces an unexpected result and needs to retry with different parameters.
+- Each tool call creates a named undo transaction (e.g., "Pad Sketch", "Create Body").
+- The `until` parameter does a case-insensitive substring match on transaction names. `"pocket"` matches "Pocket Sketch".
+- Returns what was undone, plus remaining undo/redo counts.
+- The actual number of undo steps is clamped to the available undo count.
+
+---
+
+### redo
+
+Redo previously undone operations.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `steps` | integer | No | `1` | Number of operations to redo |
+
+**Example:**
+```json
+{"steps": 1}
+```
+
+**Notes:**
+- Returns what was redone.
+- The redo stack is cleared when new operations are performed after an undo.
+
+---
+
+### undo_history
+
+Show the undo/redo stack with named transactions. Use this to see what can be undone or redone before deciding.
+
+No parameters.
+
+**Example output:**
+```
+**Undo stack (5):** (most recent first)
+  1. Create Snap Tabs
+  2. Pad Sketch
+  3. Create Sketch
+  4. Pocket Sketch
+  5. Pad Sketch
+**Redo stack (2):**
+  1. Create Inner Ridge
+  2. Transform Object
+```
+
+---
+
+### describe_model
+
+Get a comprehensive geometry summary of an object: bounding box, volume, surface area, face/edge/solid counts, hollow/solid detection (fill ratio), estimated wall thickness (via cross-section analysis), and PartDesign feature list.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `object_name` | string | **Yes** | -- | Internal name or label of the object to describe |
+
+**Example:**
+```json
+{"object_name": "EnclosureBase"}
+```
+
+**Notes:**
+- Wall thickness is estimated by slicing the shape near its edges and comparing outer vs inner wire bounding boxes.
+- Fill ratio (volume / bounding box volume) indicates hollow (<50%) vs solid (>50%).
+- For PartDesign bodies, lists all features with dimensions.
 
 ---
 

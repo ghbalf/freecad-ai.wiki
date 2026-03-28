@@ -12,7 +12,7 @@ Open the settings dialog in any of these ways:
 - **Toolbar**: click the "AI Settings" button in the FreeCAD AI toolbar
 - **Chat panel footer**: click the gear icon at the bottom of the chat dock widget
 
-The dialog has six sections: LLM Provider, Parameters, Behavior, MCP Servers, User Tools, and a Test Connection button.
+The dialog has sections for: LLM Provider, Parameters, Behavior, System Prompt, MCP Servers, User Tools, Skills, Hooks, and a Test Connection button.
 
 ![Settings dialog — top](images/settings-dialog.png)
 
@@ -80,6 +80,17 @@ Register your own Python functions as LLM-callable tools. Files in `~/.config/Fr
 - **Also scan FreeCAD macro directory** -- when checked, also scans `~/.config/FreeCAD/Macro/` for compatible tool functions.
 
 See [[Creating Custom Tools]] for the function convention and examples.
+
+### Skills Section
+
+Shows all installed skills (built-in and user-created) with status indicators:
+
+- `✓` **built-in** -- using the repo's version (or user copy matches built-in)
+- `⚠` **modified** -- user copy in `~/.config/FreeCAD/FreeCADAI/skills/` differs from the built-in version. This can happen when the workbench is updated but the user copy is stale.
+- `☆` **user** -- user-created skill with no built-in equivalent
+
+- **Reset to Built-in** -- deletes the user copy and reverts to the built-in version. Only available for skills that have both a user copy and a built-in version.
+- **Refresh** -- re-scans both skill directories and updates the list.
 
 ### Test Connection
 
