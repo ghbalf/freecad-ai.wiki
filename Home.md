@@ -10,12 +10,17 @@ FreeCAD AI is a workbench that adds an AI chat assistant to [FreeCAD](https://ww
 
 - **Chat interface** -- dock widget with streaming LLM responses
 - **Plan / Act modes** -- review generated code before execution (Plan) or let the assistant execute automatically (Act)
-- **33 built-in tools** -- structured FreeCAD operations (sketch, pad, pocket, revolve, loft, sweep, fillet, chamfer, shell, patterns, mirror, boolean, viewport control, etc.) wrapped in undo transactions
-- **6 built-in skills** -- reusable instruction sets invoked via `/command` (enclosure, gear, fastener holes, thread inserts, lattice, skill-creator)
+- **37 built-in tools** -- structured FreeCAD operations (sketch, pad, pocket, revolve, loft, sweep, fillet, chamfer, shell, patterns, mirror, boolean, viewport control, etc.) wrapped in undo transactions
+- **6 built-in skills** -- reusable instruction sets the model invokes autonomously or via `/command` (enclosure, gear, fastener holes, thread inserts, lattice, skill-creator)
+- **Skill optimizer** -- iteratively improve skill instructions via test-evaluate-modify loop (`/optimize-skill`)
+- **Hooks** -- user-defined Python hooks for lifecycle events (block tools, modify input, log activity)
 - **Thinking mode** -- enable LLM reasoning chains (Off / On / Extended) for complex multi-step tasks
-- **Context compacting** -- automatically summarizes older messages when approaching context limits
+- **Context compacting** -- automatically summarizes older messages when approaching context limits, with configurable context window size
 - **Session resume** -- conversations auto-save; reload any of the last 20 sessions
-- **Multiple LLM providers** -- Ollama, Anthropic, OpenAI, Gemini, OpenRouter, or any OpenAI-compatible endpoint
+- **20+ LLM providers** -- Ollama, Anthropic, OpenAI, Gemini, OpenRouter, and 15 more (see table below), plus any OpenAI-compatible endpoint
+- **Dark mode** -- chat widget automatically adapts to FreeCAD's light/dark theme
+- **Vision routing** -- auto-detects LLM vision capability; non-vision models use MCP fallback
+- **Image support** -- attach viewport screenshots and images to chat messages (capture, attach, drag-drop, paste)
 - **AGENTS.md support** -- project-level instructions with include directives and variable substitution
 - **User extension tools** -- register your own Python functions as LLM-callable tools (`.py` or `.FCMacro`)
 - **MCP integration** -- connect external Model Context Protocol servers to extend available tools
