@@ -18,7 +18,7 @@ FreeCAD AI is a workbench that adds an AI chat assistant to [FreeCAD](https://ww
 - **Context compacting** -- automatically summarizes older messages when approaching context limits, with configurable context window size
 - **Session resume** -- conversations auto-save; reload any of the last 20 sessions
 - **20+ LLM providers** -- Ollama, Anthropic, OpenAI, Gemini, OpenRouter, and 15 more (see table below), plus any OpenAI-compatible endpoint
-- **Dark mode** -- chat widget automatically adapts to FreeCAD's light/dark theme
+- **Dark mode** -- chat widget automatically adapts to FreeCAD's light/dark theme (theme changes require FreeCAD restart)
 - **Vision routing** -- auto-detects LLM vision capability; non-vision models use MCP fallback
 - **Image support** -- attach viewport screenshots and images to chat messages (capture, attach, drag-drop, paste)
 - **AGENTS.md support** -- project-level instructions with include directives and variable substitution
