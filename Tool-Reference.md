@@ -1,6 +1,6 @@
 # Tool Reference
 
-Complete reference for all 34 built-in tools available in the FreeCAD AI Workbench. These tools are used by the LLM in **Act mode** (with tool calling enabled) to perform FreeCAD operations safely, with each call wrapped in an undo transaction.
+Complete reference for all 37 built-in tools available in the FreeCAD AI Workbench. These tools are used by the LLM in **Act mode** (with tool calling enabled) to perform FreeCAD operations safely, with each call wrapped in an undo transaction.
 
 Tools are organized into six categories:
 - [Modeling Tools](#modeling-tools) -- create and modify 3D geometry
@@ -832,6 +832,110 @@ Create a complete snap-fit enclosure lid with correct lip + slab geometry in a s
 - The lip is automatically inset by `wall_thickness + clearance` so it fits inside the base cavity.
 - The slab sits on top of the lip and covers the full enclosure footprint.
 - This tool was created to prevent LLM arithmetic errors when computing lip dimensions manually.
+
+---
+
+### create_assembly
+
+Create an Assembly container and add existing bodies/parts to it. The first part is automatically grounded (fixed reference frame) so the solver has a stable base.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `label` | string | No | `"Assembly"` | Display label for the assembly |
+| `part_names` | array | No | `[]` | List of body/part names to include |
+| `ground_first` | boolean | No | `true` | Ground the first part as fixed reference |
+
+**Example:**
+```json
+{
+  "label": "MechanismAssembly",
+  "part_names": ["BasePlate", "HingeBlock", "Arm"]
+}
+```
+
+**Notes:**
+- Creates an `Assembly::AssemblyObject` with a `JointGroup` for joints.
+- The grounded part does not move when joints are solved.
+- Returns the assembly name to use with `add_assembly_joint`.
+
+---
+
+### add_assembly_joint
+
+Add a joint between two parts in an assembly. The second part is repositioned by the native FreeCAD solver so its face meets the first part's face.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `assembly_name` | string | **Yes** | -- | Name of the assembly (from `create_assembly`) |
+| `part1_name` | string | **Yes** | -- | Name of the reference part |
+| `face1` | string | **Yes** | -- | Face on part1 (e.g. `"Face6"`) |
+| `part2_name` | string | **Yes** | -- | Name of the part to position |
+| `face2` | string | **Yes** | -- | Face on part2 to mate with face1 |
+| `joint_type` | string | No | `"Fixed"` | Joint type (see below) |
+| `label` | string | No | auto | Display label for the joint |
+
+**Joint types:**
+
+| Type | DOFs | Description | Face selection |
+|------|------|-------------|----------------|
+| `Fixed` | 0 | Parts locked together | Top + bottom (stacking) or side + side |
+| `Revolute` | 1 rotation | Hinge | Side face of mount + end face of arm |
+| `Cylindrical` | 1 rotation + 1 translation | Peg-in-hole | Curved face of cylinder + hole face |
+| `Slider` | 1 translation | Linear slide | Parallel faces |
+| `Ball` | 3 rotations | Ball-and-socket | Spherical faces (see warning) |
+
+**Example -- Fixed joint (stacking):**
+```json
+{
+  "assembly_name": "MyAssembly",
+  "part1_name": "BasePlate",
+  "face1": "Face6",
+  "part2_name": "Pillar",
+  "face2": "Face5",
+  "joint_type": "Fixed"
+}
+```
+
+**Example -- Revolute joint (hinge):**
+```json
+{
+  "assembly_name": "MyAssembly",
+  "part1_name": "HingeBlock",
+  "face1": "Face4",
+  "part2_name": "Arm",
+  "face2": "Face3",
+  "joint_type": "Revolute",
+  "label": "HingeJoint"
+}
+```
+
+**Notes:**
+- Always use `list_faces` first to identify the correct face names and normals.
+- The rotation axis for Revolute/Cylindrical joints is the face normal. Use side faces (X/Y normal) for horizontal hinges, top/bottom faces (Z normal) for turntables.
+- For Revolute joints, connect a **side face** of the mount to an **end face** of the arm so the arm extends outward.
+
+> **⚠️ Ball joint warning:** Ball joints require **spherical geometry** — one part must have an additive sphere (ball) and the other a subtractive sphere (socket). Connecting flat box faces with a Ball joint will not produce correct results. Additionally, the ball-and-socket geometry must be designed with enough clearance to avoid intersections with other features (posts, plates). This is a FreeCAD Assembly workbench requirement, not a limitation of this tool.
+
+---
+
+### add_part_to_assembly
+
+Add an existing part/body to an assembly, optionally at a specific position.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `assembly_name` | string | **Yes** | -- | Name of the assembly |
+| `part_name` | string | **Yes** | -- | Name of the part to add |
+| `position` | array | No | `null` | Position as `[x, y, z]` in mm |
+
+**Example:**
+```json
+{
+  "assembly_name": "MyAssembly",
+  "part_name": "NewPart",
+  "position": [50, 0, 0]
+}
+```
 
 ---
 
