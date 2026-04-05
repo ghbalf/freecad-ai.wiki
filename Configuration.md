@@ -12,7 +12,7 @@ Open the settings dialog in any of these ways:
 - **Toolbar**: click the "AI Settings" button in the FreeCAD AI toolbar
 - **Chat panel footer**: click the gear icon at the bottom of the chat dock widget
 
-The dialog has sections for: LLM Provider, Parameters, Behavior, System Prompt, MCP Servers, User Tools, Skills, Hooks, and a Test Connection button.
+The dialog has sections for: LLM Provider, Model Parameters, Behavior, System Prompt, MCP Servers, User Tools, Skills, Hooks, and a Test Connection button.
 
 ![Settings dialog — Provider, Parameters, System Prompt](images/settings-dialog.png)
 
@@ -29,13 +29,32 @@ The dialog has sections for: LLM Provider, Parameters, Behavior, System Prompt, 
 | **Base URL** | The API endpoint. Auto-filled from provider presets but can be overridden. |
 | **Model** | The model name to use. Auto-filled with the provider's recommended default. |
 
-### Parameters Section
+### Model Parameters Section
+
+This section combines fixed fields and a freeform parameter table.
+
+**Fixed fields:**
 
 | Field | Description | Default |
 |-------|-------------|---------|
 | **Max Output Tokens** | Maximum number of tokens the LLM can generate per response. Range: 256--262,144. This controls output length only, not the context window. | 4096 |
 | **Context Window** | Context window size in tokens. Older messages are automatically compacted when the conversation exceeds this limit. Set to your model's context limit, or lower to control API costs (e.g., 200,000 for Claude to avoid the expensive >200k tier). Range: 4,000--1,000,000. | 20,000 |
-| **Temperature** | Controls randomness. Lower values (0.1--0.3) produce more deterministic output; higher values (0.7--1.0) produce more creative output. Range: 0.0--2.0. | 0.3 |
+
+**Sampling parameters table:**
+
+Below the fixed fields is a key-value table for arbitrary sampling parameters (temperature, top_p, top_k, etc.) that are sent with each API request. Parameters are **saved per model name** — when you switch models, the saved parameters for that model are loaded automatically.
+
+| Button | Description |
+|--------|-------------|
+| **Add** | Add a new parameter row |
+| **Remove** | Remove the selected parameter |
+| **Load Defaults** | Reset to the provider's recommended values |
+
+Common parameters: `temperature`, `top_p`, `top_k`, `n`, `presence_penalty`, `frequency_penalty`, `repetition_penalty`.
+
+**Why per-model parameters?** Different models have different optimal settings. For example, Gemma 4 recommends `temperature=1.0, top_p=0.95, top_k=64`, while most other models work well with `temperature=0.3`. Instead of a single global temperature, you can configure each model independently. When you switch between models, the parameters follow automatically.
+
+Providers can ship recommended defaults (e.g., Moonshot ships with `temperature=0.6, top_p=0.95`). Click **Load Defaults** to reset to these values.
 
 ### Behavior Section
 
@@ -44,6 +63,7 @@ The dialog has sections for: LLM Provider, Parameters, Behavior, System Prompt, 
 | **Model supports tool calling** | When checked, the assistant uses structured tool calls in Act mode. When unchecked, falls back to generating Python code directly. Uncheck this for models that don't support OpenAI-style function calling. | On |
 | **Auto-execute code in Act mode** | When checked, the assistant executes tool calls immediately without asking for confirmation. When unchecked, each tool call shows a confirmation dialog. | Off |
 | **Thinking** | Controls LLM reasoning chains. See the Thinking Mode section below. | Off |
+| **Strip thinking from conversation history** | Tristate checkbox that controls whether thinking/reasoning content is removed from previous turns before sending to the API. See Strip Thinking History below. | Auto-detect |
 | **Viewport capture** | Automatically attach viewport screenshots to chat messages. `Off` = disabled, `Every Message` = always, `After Changes` = only when tools modify the document. | Off |
 | **Capture resolution** | Resolution preset for viewport screenshots: `Low` (400x300), `Medium` (800x600), `High` (1600x1200). | Medium |
 | **Model supports vision** | Whether the LLM can process images natively. Auto-detected via Test Connection probe, or set manually. See Vision Routing below. | Not tested |
@@ -123,7 +143,7 @@ After verifying, click **Save** to persist settings or **Cancel** to discard cha
 | OpenAI | Yes | `gpt-4o` | Yes | Wide model selection |
 | Gemini | Yes | `gemini-2.0-flash` | Yes | Google AI, generous free tier |
 | OpenRouter | Yes | `anthropic/claude-sonnet-4-20250514` | Yes | Multi-provider gateway, pay-per-token |
-| Moonshot | Yes | `kimi-k2.5` | Yes | Kimi models. Temperature locked. |
+| Moonshot | Yes | `kimi-k2.5` | Yes | Kimi models. Default params pre-configured. |
 | DeepSeek | Yes | `deepseek-chat` | Yes | DeepSeek-V3 |
 | Qwen | Yes | `qwen-plus` | Yes | Alibaba DashScope (international endpoint) |
 | Groq | Yes | `llama-3.3-70b-versatile` | Yes | Ultra-fast inference |
@@ -142,8 +162,8 @@ After verifying, click **Save** to persist settings or **Cancel** to discard cha
 
 \* Custom providers have tool calling disabled by default. The assistant will fall back to code generation.
 
-**Provider-specific constraints:**
-- **Moonshot (Kimi-K2.5)**: Temperature is fixed (1.0 with thinking, 0.6 without). The temperature field is greyed out in Settings when Moonshot is selected. Parameters `top_p`, `n`, `presence_penalty`, and `frequency_penalty` are also enforced automatically.
+**Provider-specific defaults:**
+- **Moonshot (Kimi-K2.5)**: Ships with recommended defaults (`temperature=0.6, top_p=0.95, n=1`). These are loaded when selecting Moonshot and can be edited in the Model Parameters table.
 
 ### Ollama (Local)
 
@@ -256,10 +276,15 @@ This file is created automatically on first launch. You can edit it by hand, but
   "max_tokens": 4096,
   "context_window": 20000,
   "temperature": 0.3,
+  "model_params": {
+    "gemma4:27b": {"temperature": 1.0, "top_p": 0.95, "top_k": 64},
+    "kimi-k2.5": {"temperature": 0.6, "top_p": 0.95}
+  },
   "auto_execute": false,
   "max_retries": 3,
   "enable_tools": true,
   "thinking": "off",
+  "strip_thinking_history": null,
   "viewport_capture": "off",
   "viewport_resolution": "medium",
   "mcp_servers": [],
@@ -283,11 +308,13 @@ This file is created automatically on first launch. You can edit it by hand, but
 | `mode` | string | `"plan"` | Operating mode. `"plan"` shows generated code for review before execution. `"act"` executes tool calls directly (with optional confirmation dialog). |
 | `max_tokens` | integer | `4096` | Maximum output tokens per LLM response. Does not affect context window size. Range: 256--262,144. |
 | `context_window` | integer | `20000` | Context window size in tokens. Conversation is automatically compacted when it exceeds this limit. Set to model's limit or lower to control costs. Range: 4,000--1,000,000. |
-| `temperature` | float | `0.3` | Sampling temperature. Lower = more deterministic, higher = more creative. Range: 0.0--2.0. |
+| `temperature` | float | `0.3` | Default sampling temperature. Used when no model-specific params are set. Range: 0.0--2.0. |
+| `model_params` | object | `{}` | Per-model sampling parameters, keyed by model name. Each value is a dict of parameter names to values (e.g., `{"temperature": 1.0, "top_p": 0.95}`). See Model Parameters Section above. |
 | `auto_execute` | boolean | `false` | When `true` and mode is `"act"`, tool calls execute without a confirmation dialog. |
 | `max_retries` | integer | `3` | Number of times to retry a failed tool call before giving up. |
 | `enable_tools` | boolean | `true` | When `true`, the assistant uses structured tool calls. When `false`, it falls back to generating raw Python code. |
 | `thinking` | string | `"off"` | LLM reasoning mode. `"off"` = no reasoning (fastest). `"on"` = standard thinking. `"extended"` = extended thinking with higher token budget. See Thinking Mode below. |
+| `strip_thinking_history` | boolean or null | `null` | Whether to strip thinking/reasoning content from conversation history. `null` = auto-detect by model name (Gemma strips), `true` = always strip, `false` = never strip. See Strip Thinking History below. |
 | `viewport_capture` | string | `"off"` | Auto-capture viewport screenshots. `"off"` = disabled. `"every_message"` = attach screenshot with every message. `"after_changes"` = attach after tool calls modify the document. Can be overridden per-session via the Capture button. |
 | `viewport_resolution` | string | `"medium"` | Resolution preset for viewport screenshots. `"low"` = 400x300. `"medium"` = 800x600. `"high"` = 1600x1200. |
 | `mcp_servers` | array | `[]` | List of MCP server configurations. See MCP Servers below. |
@@ -343,6 +370,27 @@ How thinking is implemented depends on the provider:
 - **Ollama (qwen3)**: uses `/think` and `/no_think` tags in the system prompt.
 
 Not all models support thinking. If your model does not support it, the setting is silently ignored.
+
+---
+
+## Strip Thinking History
+
+Some models require thinking/reasoning content to be preserved in conversation history for multi-turn tool chaining (e.g., Moonshot/Kimi-K2.5), while others explicitly reject it (e.g., Gemma 3/4 — "No Thinking Content in History").
+
+The **"Strip thinking from conversation history"** checkbox in Settings is a tristate control:
+
+| State | Behavior |
+|-------|----------|
+| **Partially checked** (default) | Auto-detect by model name. Gemma models strip automatically; all others preserve. |
+| **Checked** | Always strip thinking content from history. |
+| **Unchecked** | Never strip — preserve thinking content in all previous turns. |
+
+**When to change this:**
+- If you use a model that crashes or produces errors on multi-turn conversations with thinking enabled, try checking this box.
+- If you use a Gemma model but want to keep thinking history (e.g., for debugging), uncheck the box.
+- For most models, the default auto-detect works correctly.
+
+**Technical detail:** When stripping is active, the `reasoning_content` field is removed from assistant messages in the conversation history before sending to the API. The thinking content is still displayed in the chat UI — only the API payload is affected.
 
 ---
 
