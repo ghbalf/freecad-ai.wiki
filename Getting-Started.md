@@ -118,6 +118,63 @@ The LLM will chain multiple tool calls:
 
 Each step appears in the chat with its parameters and result. If any step fails, the undo transaction rolls it back.
 
+### Parametric Model with Variables
+
+Create a model where all dimensions are editable by the user:
+
+```
+Create a parametric box using a variable set for length (50), width (30), and height (20).
+Make all dimensions editable.
+```
+
+The LLM will:
+1. `create_variable_set` — creates named variables (length=50, width=30, height=20)
+2. `create_body` — creates a PartDesign Body
+3. `create_sketch` — creates a rectangle with `width="Variables.length"`, `height="Variables.width"` (expression strings, not numbers)
+4. `pad_sketch` — extrudes with `length="Variables.height"`
+
+After creation, select the Variables object in the model tree and edit the values in the Data panel — the model updates automatically.
+
+You can also use `create_spreadsheet` instead of `create_variable_set` if you prefer editing values in the Spreadsheet workbench.
+
+### Batch Operations
+
+Apply operations to groups of edges or faces using filter keywords:
+
+```
+Create a box 50x30x20mm and fillet all edges with 2mm radius
+```
+
+The LLM calls `fillet_edges` with `edges=["all"]` — no need to list all 12 edge names individually.
+
+Other filter examples:
+- `"Fillet only the vertical edges with 1mm radius"` → `edges=["vertical"]`
+- `"Chamfer the top and bottom edges"` → `edges=["top", "bottom"]`
+- `"Shell the box, remove the top face"` → `faces=["top"]`
+
+### Relative Modifications
+
+Change dimensions by percentage or offset:
+
+```
+Make the box 20% taller
+```
+
+The LLM calls `modify_property` with `value="+20%"`. Also works with `"*1.5"` (multiply), `"+5"` (add 5mm), `"-3"` (subtract 3mm).
+
+### Multi-Document Workflow
+
+Work across multiple open documents:
+
+```
+List all open documents
+```
+```
+Switch to the document "MyProject"
+```
+
+The LLM uses `list_documents` and `switch_document`. All subsequent tool calls operate on the active document.
+
 ---
 
 ## Using Skills
