@@ -1,6 +1,6 @@
 # Tool Reference
 
-Complete reference for all 37 built-in tools available in the FreeCAD AI Workbench. These tools are used by the LLM in **Act mode** (with tool calling enabled) to perform FreeCAD operations safely, with each call wrapped in an undo transaction.
+Complete reference for all 48 built-in tools available in the FreeCAD AI Workbench. These tools are used by the LLM in **Act mode** (with tool calling enabled) to perform FreeCAD operations safely, with each call wrapped in an undo transaction.
 
 Tools are organized into six categories:
 - [Modeling Tools](#modeling-tools) -- create and modify 3D geometry
@@ -391,27 +391,36 @@ Move and/or rotate an object by setting its Placement. This replaces the entire 
 
 ![Fillet (left) vs chamfer (right)](https://raw.githubusercontent.com/wiki/ghbalf/freecad-ai/images/fillet-vs-chamfer.png)
 
-Apply a fillet (rounded edge) to one or more edges of an object. Works with both PartDesign features (creates PartDesign::Fillet inside the body) and Part objects (creates Part::Fillet).
+Apply a fillet (rounded edge) to one or more edges of an object. Works with both PartDesign features (creates PartDesign::Fillet inside the body) and Part objects (creates Part::Fillet). When called with a Body as `object_name`, automatically uses the Body's Tip feature.
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `object_name` | string | **Yes** | -- | Internal name of the object (typically the last feature in a PartDesign body, e.g., a Pad or Pocket) |
-| `edges` | array of strings | No | `["Edge1"]` | Edge references, e.g., `["Edge1", "Edge4", "Edge8"]` |
+| `object_name` | string | **Yes** | -- | Internal name of the object or Body |
+| `edges` | array of strings | No | `["Edge1"]` | Edge references or filter keywords |
 | `radius` | number | No | `1.0` | Fillet radius in mm |
 | `label` | string | No | `"Fillet"` | Display label |
 
-**Example:**
+**Filter keywords** for `edges`: `"all"`, `"vertical"`, `"horizontal"`, `"top"`, `"bottom"`, `"front"`, `"back"`, `"left"`, `"right"`, `"circular"`. Filters can be combined (union): `["top", "vertical"]`. Can also mix with explicit names: `["Edge1", "vertical"]`.
+
+**Examples:**
+```json
+{
+  "object_name": "BoxBody",
+  "edges": ["all"],
+  "radius": 2.0
+}
+```
 ```json
 {
   "object_name": "Pad",
-  "edges": ["Edge1", "Edge2", "Edge3", "Edge4"],
-  "radius": 2.0,
-  "label": "TopFillets"
+  "edges": ["vertical"],
+  "radius": 1.0,
+  "label": "VerticalFillets"
 }
 ```
 
 **Notes:**
-- Use the `measure` tool with `measure_type: "edges"` to discover available edge names on an object before filleting.
+- Use `list_edges` to discover available edge names and their labels (vertical, top-front, etc.).
 - Edge numbering in FreeCAD is 1-based: `Edge1`, `Edge2`, etc.
 - For PartDesign objects, the fillet is added as a new feature inside the body chain.
 - If the fillet radius is too large for the geometry, FreeCAD will report an error and the operation will be rolled back.
@@ -420,12 +429,12 @@ Apply a fillet (rounded edge) to one or more edges of an object. Works with both
 
 ### chamfer_edges
 
-Apply a chamfer (angled edge cut) to one or more edges of an object. Works with both PartDesign and Part objects, similar to `fillet_edges`.
+Apply a chamfer (angled edge cut) to one or more edges of an object. Works with both PartDesign and Part objects. Supports the same filter keywords as `fillet_edges`.
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `object_name` | string | **Yes** | -- | Internal name of the object |
-| `edges` | array of strings | No | `["Edge1"]` | Edge references, e.g., `["Edge1", "Edge4"]` |
+| `object_name` | string | **Yes** | -- | Internal name of the object or Body |
+| `edges` | array of strings | No | `["Edge1"]` | Edge references or filter keywords (same as fillet_edges) |
 | `size` | number | No | `1.0` | Chamfer size in mm |
 | `label` | string | No | `"Chamfer"` | Display label |
 
@@ -433,7 +442,7 @@ Apply a chamfer (angled edge cut) to one or more edges of an object. Works with 
 ```json
 {
   "object_name": "Pad",
-  "edges": ["Edge5", "Edge6", "Edge7", "Edge8"],
+  "edges": ["bottom"],
   "size": 1.5,
   "label": "BottomChamfers"
 }
@@ -1016,6 +1025,120 @@ Get the current document state including all objects, their types, labels, and k
 
 ---
 
+### list_faces
+
+List all faces of an object with reference names, human-readable labels, center positions, normals, and areas. Optional filter to show only matching faces.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `object_name` | string | **Yes** | -- | Internal name or label of the object |
+| `filter` | string | No | `""` | Filter keyword (e.g. `"top"`, `"cylindrical"`, `"side"`) |
+
+**Example:**
+```json
+{
+  "object_name": "BoxBody",
+  "filter": "top"
+}
+```
+Returns:
+```
+## Faces of 'BoxBody' matching 'top' (1/6 faces)
+- **Face6** "top" — center=(25.0, 15.0, 20.0), area=1500.0mm²  normal=(0.00, 0.00, 1.00)
+```
+
+**Notes:**
+- Face labels: `top`, `bottom`, `front`, `back`, `left`, `right`, `side`, `cylindrical`, `spherical`, `conical`, `toroidal`, `angled`.
+- Use before `shell_object` to identify which faces to remove, or before `add_assembly_joint` for joint setup.
+
+---
+
+### list_edges
+
+List all edges of an object with reference names, human-readable labels, midpoint positions, and lengths. Optional filter to show only matching edges.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `object_name` | string | **Yes** | -- | Internal name or label of the object |
+| `filter` | string | No | `""` | Filter keyword (e.g. `"vertical"`, `"top"`, `"circular"`) |
+
+**Example:**
+```json
+{
+  "object_name": "BoxBody",
+  "filter": "vertical"
+}
+```
+Returns:
+```
+## Edges of 'BoxBody' matching 'vertical' (4/12 edges)
+- **Edge1** "front-left vertical" — midpoint=(0.0, 0.0, 10.0), length=20.0mm
+- **Edge3** "back-left vertical" — midpoint=(0.0, 30.0, 10.0), length=20.0mm
+...
+```
+
+**Notes:**
+- Edge labels: `vertical`, `horizontal-X`, `horizontal-Y`, `horizontal`, `diagonal`, `circular`, `spline`, `elliptical`.
+- Position prefixes: `top`, `bottom`, `front`, `back`, `left`, `right`, `interior`.
+- Use before `fillet_edges` or `chamfer_edges` to identify edge names. The same filter keywords work in both tools.
+
+---
+
+### list_documents
+
+List all open FreeCAD documents with object counts, active indicator, modified flag, and file path.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| *(none)* | -- | -- | -- | This tool takes no parameters |
+
+**Example:**
+```json
+{}
+```
+Returns:
+```
+## Open Documents (2)
+- **Unnamed** (active) * — 5 objects — (unsaved)
+- **MyProject** — 12 objects — /home/user/MyProject.FCStd
+```
+
+---
+
+### switch_document
+
+Switch the active FreeCAD document by name or label. All subsequent tool calls will operate on the new active document.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `document_name` | string | **Yes** | -- | Name or label of the document to activate |
+
+**Example:**
+```json
+{
+  "document_name": "MyProject"
+}
+```
+
+---
+
+### describe_model
+
+Comprehensive geometry summary of an object in one call: bounding box, volume, face/edge counts, hollow/solid detection, estimated wall thickness, and PartDesign feature list.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `object_name` | string | **Yes** | -- | Internal name or label of the object |
+
+**Example:**
+```json
+{
+  "object_name": "EnclosureBase"
+}
+```
+
+---
+
 ### use_skill
 
 Load a skill's detailed instructions for a complex task. The model calls this autonomously when the user's request matches a skill (e.g., "create an enclosure"). The skill content (SKILL.md) is returned as the tool result, and the model follows the instructions step by step.
@@ -1098,10 +1221,100 @@ Modify any property on a document object. This is a general-purpose tool for cha
 }
 ```
 
+**Example -- Relative modification (increase by 10%):**
+```json
+{
+  "object_name": "Pad",
+  "property_name": "Length",
+  "value": "+10%"
+}
+```
+
 **Notes:**
 - The property must exist on the object. Common properties include: `Length`, `Width`, `Height`, `Radius`, `Label`, `Visibility`, `Placement`.
+- Supports relative expressions: `"+10%"`, `"-20%"`, `"*1.5"`, `"+5"`, `"-3"`. Reports old→new value.
 - Numbers and booleans are passed directly. For complex property types (Placement, Vector), use `execute_code` instead.
-- Returns an error if the object or property does not exist.
+
+---
+
+### create_variable_set
+
+Create an `App::VarSet` with named, typed variables for parametric modeling. Variables appear as editable properties in the Data panel.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `variables` | object | **Yes** | -- | Dict of variable names and values |
+| `label` | string | No | `"Variables"` | Display label |
+
+**Example:**
+```json
+{
+  "variables": {"length": 50, "width": 30, "height": 20, "wall": 2},
+  "label": "Dimensions"
+}
+```
+
+**Notes:**
+- After creation, pass variable references as dimensions in `create_sketch` (e.g. `width="Dimensions.length"`) and `pad_sketch` (e.g. `length="Dimensions.height"`).
+- The user can modify dimensions by selecting the VarSet in the model tree and editing properties in the Data panel.
+- Variable types are auto-detected: `float`, `int`, `str`, `bool`.
+
+---
+
+### create_spreadsheet
+
+Create a `Spreadsheet::Sheet` with named cell aliases for parametric modeling. An alternative to `create_variable_set` — variables are stored as named cells editable in the Spreadsheet workbench.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `variables` | object | **Yes** | -- | Dict of variable names and values |
+| `label` | string | No | `"Variables"` | Display label |
+
+**Example:**
+```json
+{
+  "variables": {"length": 50, "width": 30, "height": 20},
+  "label": "BoxDimensions"
+}
+```
+
+**Notes:**
+- Works identically to `create_variable_set` for expression references (`BoxDimensions.length`).
+- Supports formulas in cells (e.g. `=A1*2`) when edited in the Spreadsheet workbench.
+- Avoid variable names that look like cell addresses (A1, B2, etc.).
+
+---
+
+### set_expression
+
+Bind an object property to an expression for parametric relationships. Use with `create_variable_set` or `create_spreadsheet` to make models parametric.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `object_name` | string | **Yes** | -- | Internal name of the object |
+| `property_name` | string | **Yes** | -- | Property to bind (e.g. `Length`, `Constraints[3]`) |
+| `expression` | string | **Yes** | -- | Expression string (empty to clear) |
+
+**Examples:**
+```json
+{
+  "object_name": "Pad",
+  "property_name": "Length",
+  "expression": "Variables.height"
+}
+```
+```json
+{
+  "object_name": "Sketch",
+  "property_name": "Constraints[4]",
+  "expression": "Variables.width * 2"
+}
+```
+
+**Notes:**
+- Supports indexed properties (`Constraints[N]`) and nested properties (`Placement.Base.x`).
+- Preferred approach: pass expression strings directly in `create_sketch` and `pad_sketch` instead of using `set_expression` separately.
+- Pass empty string as `expression` to clear the binding.
 
 ---
 
@@ -1232,26 +1445,6 @@ No parameters.
   1. Create Inner Ridge
   2. Transform Object
 ```
-
----
-
-### describe_model
-
-Get a comprehensive geometry summary of an object: bounding box, volume, surface area, face/edge/solid counts, hollow/solid detection (fill ratio), estimated wall thickness (via cross-section analysis), and PartDesign feature list.
-
-| Parameter | Type | Required | Default | Description |
-|-----------|------|----------|---------|-------------|
-| `object_name` | string | **Yes** | -- | Internal name or label of the object to describe |
-
-**Example:**
-```json
-{"object_name": "EnclosureBase"}
-```
-
-**Notes:**
-- Wall thickness is estimated by slicing the shape near its edges and comparing outer vs inner wire bounding boxes.
-- Fill ratio (volume / bounding box volume) indicates hollow (<50%) vs solid (>50%).
-- For PartDesign bodies, lists all features with dimensions.
 
 ---
 
