@@ -560,17 +560,19 @@ def on_post_tool_use(context):
 | **post_tool_use** | After a tool completes | No | Worker |
 | **user_prompt_submit** | Before user message sent to LLM | Yes (block or modify) | Main |
 | **post_response** | After LLM response processed | No | Main |
+| **file_attach** | When a binary file is attached (not image/text) | Yes (block) or return text | Main |
 
 **Worker thread hooks** (`pre_tool_use`, `post_tool_use`) must NOT call FreeCAD GUI APIs (`App.ActiveDocument`, `FreeCADGui`). They can read/write files, log, or make HTTP requests.
 
-**Main thread hooks** (`user_prompt_submit`, `post_response`) can safely access the FreeCAD API.
+**Main thread hooks** (`user_prompt_submit`, `post_response`, `file_attach`) can safely access the FreeCAD API.
 
 ### Return Values
 
 | Return | Effect | Events |
 |--------|--------|--------|
-| `{"block": True, "reason": "..."}` | Block the action | `pre_tool_use`, `user_prompt_submit` |
+| `{"block": True, "reason": "..."}` | Block the action | `pre_tool_use`, `user_prompt_submit`, `file_attach` |
 | `{"modify": "new text"}` | Replace the user's message text | `user_prompt_submit` |
+| `{"text": "..."}` | Converted file content (included as text in the message) | `file_attach` |
 | `{}` or `None` | No effect | All |
 
 Multiple hooks on the same event run in alphabetical order by directory name. If any hook blocks, the action is blocked. Modifications chain (each hook sees the previous hook's output).
@@ -584,6 +586,8 @@ Multiple hooks on the same event run in alphabetical order by directory name. If
 **user_prompt_submit:** `text` (str), `images` (list), `mode` ("plan"/"act")
 
 **post_response:** `response_text` (str), `tool_calls_count` (int), `mode`
+
+**file_attach:** `path` (str), `filename` (str), `extension` (str), `mime_type` (str)
 
 ### Managing Hooks
 
@@ -600,6 +604,45 @@ Disable a hook by adding its name to `hooks_disabled` in `config.json`, or by un
 | Hook | Event | Description |
 |------|-------|-------------|
 | `log-tool-calls` | `post_tool_use` | Logs tool calls to the FreeCAD Report View |
+
+### Example: PDF File Attachment Hook
+
+FreeCAD AI has a strict **zero-external-dependencies** policy — it uses only Python stdlib and runs inside FreeCAD's bundled Python. PDF/DOCX parsing requires external C libraries (poppler, libxml2) that cannot be bundled portably across platforms.
+
+Instead, binary file conversion is handled through two extensibility paths:
+
+1. **Hooks** (lightweight) — call CLI tools like `pdftotext` or `pandoc`. Text-only output, but easy to set up.
+2. **MCP servers** (full-featured) — servers like [markdownify-mcp](https://github.com/zcaceres/markdownify-mcp) provide rich conversion with embedded images and structure preservation.
+
+A ready-to-use example hook is included in the repository at `docs/hooks/file-attach-example/`. To install:
+
+```bash
+cp -r docs/hooks/file-attach-example/ ~/.config/FreeCAD/FreeCADAI/hooks/file-attach/
+```
+
+It supports PDF (via `pdftotext` or `pandoc`), DOCX/ODT/RTF (via `pandoc` or LibreOffice), and XLSX (via `ssconvert` or LibreOffice). Install the tools you need:
+
+```bash
+sudo apt install poppler-utils   # pdftotext for PDF
+sudo apt install pandoc           # universal document converter
+```
+
+A minimal PDF-only hook:
+
+```python
+import subprocess
+
+def on_file_attach(context):
+    if context["extension"] != "pdf":
+        return {}
+    result = subprocess.run(
+        ["pdftotext", "-layout", context["path"], "-"],
+        capture_output=True, text=True, timeout=30,
+    )
+    if result.returncode == 0 and result.stdout.strip():
+        return {"text": result.stdout}
+    return {"block": True, "reason": f"pdftotext failed: {result.stderr}"}
+```
 
 ---
 

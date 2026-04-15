@@ -250,10 +250,15 @@ The skill is automatically discovered and available via `/my-skill` in the chat.
   - **Every message** (blue text) -- attaches a viewport screenshot to every chat message you send.
   - **After changes** (green text) -- attaches a screenshot only after tool calls modify the document.
   This is a session-only override; the persistent default is set in Settings > Behavior > Viewport capture.
-- The **Attach button** opens a file picker to attach an image to your message.
-- **Drag-and-drop** and **paste** (Ctrl+V) also work for adding images.
+- The **Attach button** opens a file picker to attach files to your message:
+  - **Images** (PNG, JPG, etc.) -- sent as vision blocks to the LLM.
+  - **Text files** (TXT, MD, CSV, PY, JSON, XML, etc.) -- read as text and included in the message.
+  - **Binary files** (PDF, DOCX, XLSX, etc.) -- converted via a `file_attach` hook or blocked with a helpful message. See [Configuration — Hooks](Configuration#example-pdf-file-attachment-hook).
+- **Drag-and-drop** files anywhere on the chat panel (input area, chat history, attachment strip).
+- **Paste** (Ctrl+V) works for images and text file paths.
+- Files are detected as binary by magic bytes (PDF, ZIP/Office, PNG, etc.) and null-byte scanning — unknown text formats are accepted regardless of extension.
 
-Image controls (Capture, Attach, drag-drop, paste) are automatically disabled if the LLM does not support vision and no MCP fallback is available. Run **Test Connection** in Settings to detect vision support. See [Configuration — Vision Routing](Configuration#vision-routing) for details.
+Image-specific controls (Capture, image paste/drop) are automatically disabled if the LLM does not support vision and no MCP fallback is available. The Attach button stays enabled for text/document files. Run **Test Connection** in Settings to detect vision support. See [Configuration — Vision Routing](Configuration#vision-routing) for details.
 
 ### Footer Controls
 
