@@ -10,8 +10,8 @@ FreeCAD AI is a workbench that adds an AI chat assistant to [FreeCAD](https://ww
 
 - **Chat interface** -- dock widget with streaming LLM responses
 - **Plan / Act modes** -- review generated code before execution (Plan) or let the assistant execute automatically (Act)
-- **37 built-in tools** -- structured FreeCAD operations (sketch, pad, pocket, revolve, loft, sweep, fillet, chamfer, shell, patterns, mirror, boolean, viewport control, etc.) wrapped in undo transactions
-- **6 built-in skills** -- reusable instruction sets the model invokes autonomously or via `/command` (enclosure, gear, fastener holes, thread inserts, lattice, skill-creator)
+- **50 built-in tools** -- structured FreeCAD operations (sketch, edit sketch, pad, pocket, revolve, loft, sweep, fillet, chamfer, shell, patterns, mirror, boolean, viewport control, etc.) wrapped in undo transactions
+- **7 built-in skills** -- reusable instruction sets the model invokes autonomously or via `/command` (enclosure, gear, fastener holes, thread inserts, lattice, sketch-from-image, skill-creator)
 - **Skill optimizer** -- iteratively improve skill instructions via test-evaluate-modify loop (`/optimize-skill`)
 - **Hooks** -- user-defined Python hooks for lifecycle events (block tools, modify input, log activity)
 - **Thinking mode** -- enable LLM reasoning chains (Off / On / Extended) for complex multi-step tasks
@@ -23,7 +23,8 @@ FreeCAD AI is a workbench that adds an AI chat assistant to [FreeCAD](https://ww
 - **Image support** -- attach viewport screenshots and images to chat messages (capture, attach, drag-drop, paste)
 - **AGENTS.md support** -- project-level instructions with include directives and variable substitution
 - **User extension tools** -- register your own Python functions as LLM-callable tools (`.py` or `.FCMacro`)
-- **MCP integration** -- connect external Model Context Protocol servers to extend available tools
+- **File attachments** -- attach text files, PDFs, and documents to chat; binary files handled via hooks
+- **MCP integration** -- connect external Model Context Protocol servers to extend available tools, with per-server timeout configuration
 - **Zero external dependencies** -- uses only Python stdlib (`urllib`, `json`, `threading`, `ssl`)
 
 ## Quick Start
