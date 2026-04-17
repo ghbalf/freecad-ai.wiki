@@ -1,6 +1,6 @@
 # Tool Reference
 
-Complete reference for all 48 built-in tools available in the FreeCAD AI Workbench. These tools are used by the LLM in **Act mode** (with tool calling enabled) to perform FreeCAD operations safely, with each call wrapped in an undo transaction.
+Complete reference for all 50 built-in tools available in the FreeCAD AI Workbench. These tools are used by the LLM in **Act mode** (with tool calling enabled) to perform FreeCAD operations safely, with each call wrapped in an undo transaction.
 
 Tools are organized into six categories:
 - [Modeling Tools](#modeling-tools) -- create and modify 3D geometry
@@ -104,11 +104,11 @@ Each geometry object has a `type` field plus type-specific parameters:
 {"type": "line", "x1": 0, "y1": 0, "x2": 50, "y2": 0}
 ```
 
-**Rectangle** (generates 4 connected lines with coincident + horizontal/vertical constraints):
+**Rectangle** (generates 4 connected lines with coincident, horizontal/vertical, DistanceX, and DistanceY constraints):
 ```json
 {"type": "rectangle", "x": 0, "y": 0, "width": 50, "height": 30}
 ```
-Rectangles also accept `(x1, y1, x2, y2)` corner format, and `length` as an alias for `height`.
+Rectangles also accept `(x1, y1, x2, y2)` corner format, and `length` as an alias for `height`. All dimensional constraints are auto-generated -- do not add DistanceX/DistanceY manually.
 
 **Circle:**
 ```json
@@ -160,6 +160,42 @@ Each constraint object has a `type` field plus constraint-specific parameters:
 - Always specify `body_name` when creating sketches for PartDesign workflows.
 - The `offset` parameter is critical for pocket operations: placing a sketch at `offset=H` (box height) allows pocketing downward into the solid to create a hollow enclosure with a floor.
 - Constraints with no `first` index are silently skipped to prevent segfaults.
+- Rectangles and circles auto-generate all necessary constraints (Coincident, Horizontal, Vertical, DistanceX, DistanceY, Radius). Do not add redundant dimensional constraints for these geometry types.
+- If explicit constraints duplicate auto-generated ones (same type and geometry references), the explicit constraint overwrites the auto-generated one.
+
+---
+
+### edit_sketch
+
+Modify an existing sketch: add or remove geometry and constraints in a single call. Supports full replacement via `clear_all` for reliable resize/move/replace operations.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `sketch_name` | string | **Yes** | -- | Name of the sketch to edit |
+| `clear_all` | boolean | No | `false` | Clear ALL geometry and constraints before adding new ones. The sketch object, attachment plane, and body membership are preserved. |
+| `add_geometries` | array | No | `[]` | Geometries to add (same format as `create_sketch`) |
+| `remove_geometries` | array | No | `[]` | Geometry indices to remove (0-based) |
+| `add_constraints` | array | No | `[]` | Constraints to add (same format as `create_sketch`). Optional `expression` field for binding. |
+| `remove_constraints` | array | No | `[]` | Constraint indices to remove (0-based) |
+| `label` | string | No | `""` | New label for the sketch |
+
+**Example -- resize a rectangle and reposition a circle:**
+```json
+{
+  "sketch_name": "MySketch",
+  "clear_all": true,
+  "add_geometries": [
+    {"type": "rectangle", "x": 0, "y": 0, "width": 50, "height": 30},
+    {"type": "circle", "cx": 25, "cy": 15, "radius": 5}
+  ]
+}
+```
+
+**Notes:**
+- **Best practice:** use `clear_all=true` with complete geometry in `add_geometries` for resize, move, or replace operations. This avoids over-constraint issues.
+- Rectangles and circles auto-generate all necessary constraints. Do not add manual DistanceX/DistanceY/Radius constraints for these.
+- Incremental editing (`remove_geometries` + `add_geometries` without `clear_all`) is error-prone because a rectangle is 4 line segments (indices 0-3) with 10 constraints, not a single object.
+- If explicit constraints duplicate auto-generated ones, the explicit constraint overwrites the auto-generated one.
 
 ---
 

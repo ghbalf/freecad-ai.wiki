@@ -1,6 +1,6 @@
 # Skills Reference
 
-Detailed documentation for all 8 built-in skills. Each skill is a set of instructions that the LLM follows to create specific FreeCAD models using the standard tool calling system.
+Detailed documentation for all 9 built-in skills. Each skill is a set of instructions that the LLM follows to create specific FreeCAD models using the standard tool calling system.
 
 ---
 
@@ -324,6 +324,52 @@ Lattice patterns reduce material and weight while maintaining structural integri
 ```
 
 This creates a honeycomb pattern with 8mm cell spacing, extruded to match the panel thickness, and trimmed to fit the panel outline.
+
+---
+
+## /sketch-from-image
+
+**Extract 2D geometry from an attached image and create a FreeCAD sketch.**
+
+> **Early development.** This skill is functional but under active development. Future versions will support dimension extraction from technical drawings, spline/curve tracing, and more geometry types. Expect the interface and behavior to change.
+
+This is a prompt-only skill (no `handler.py`) -- the LLM interprets the attached image (or uses a vision-fallback MCP server like `llm-vision-mcp`) and translates visible shapes into `create_sketch` geometry.
+
+### Required Inputs
+
+| Input | Required | Default | Description |
+|-------|----------|---------|-------------|
+| Attached image | **Yes** | -- | Drawing, sketch, reference photo, or technical drawing |
+| Bounding size | **Yes** | -- | Real-world size in mm (e.g. "width 40mm" or "height 25mm") |
+| Plane | No | `XY` | Sketch plane: `XY`, `XZ`, `YZ` |
+| Body name | No | -- | Existing body to add the sketch to |
+
+The bounding size is mandatory -- without a real dimension, the sketch is useless for CAD.
+
+### Supported Geometry
+
+| Type | Sketch element |
+|------|---------------|
+| Rectangle | 4 line segments with auto-constraints |
+| Circle | Full circle with radius constraint |
+| Polygon | Connected line segments with coincident constraints |
+| Line | Single line segment |
+
+Curves and splines are approximated as polygons. For complex curves, manual tracing or a dedicated tracing tool is recommended.
+
+### Workflow
+
+1. Attach an image and type `/sketch-from-image` (or describe what you want: "create a sketch from this, width 40mm")
+2. The LLM identifies shapes in the image, scales them to match the bounding size, and calls `create_sketch`
+3. To modify the sketch, ask naturally (e.g. "make the rectangle 50mm wide", "move the circle to the center")
+4. The LLM uses `edit_sketch` with `clear_all=true` to replace geometry cleanly
+
+### Limitations
+
+- Dimension lines and annotations in the image are not extracted (planned for a future version)
+- Hidden lines, section lines, and construction lines are treated as regular geometry
+- Accuracy depends on the vision model's ability to interpret the image
+- Requires a vision-capable LLM or a vision-fallback MCP server (e.g. `llm-vision-mcp` with Ollama)
 
 ---
 

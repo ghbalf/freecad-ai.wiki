@@ -92,7 +92,7 @@ The `description` field is preferred over body-text extraction and supports long
 
 ## Built-in Skills
 
-FreeCAD AI ships with 6 built-in skills covering common mechanical design tasks:
+FreeCAD AI ships with 7 built-in skills covering common mechanical design tasks:
 
 | Command | Description |
 |---------|-------------|
@@ -101,6 +101,7 @@ FreeCAD AI ships with 6 built-in skills covering common mechanical design tasks:
 | `/fastener-hole` | Clearance, counterbore, or countersink holes with standard metric dimensions |
 | `/thread-insert` | Heat-set threaded insert holes sized for 3D printing |
 | `/lattice` | Grid, honeycomb, or diagonal infill patterns for lightweight structures |
+| `/sketch-from-image` | Extract 2D geometry from an attached image and create a FreeCAD sketch |
 | `/skill-creator` | Meta-skill that guides you through creating new skills interactively |
 
 The built-in skills are bundled in the workbench source at `skills/` and are copied to `SKILLS_DIR` on first run. You can modify them freely -- your copies in `~/.config/FreeCAD/FreeCADAI/skills/` take precedence.
