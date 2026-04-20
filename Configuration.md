@@ -735,6 +735,10 @@ To verify your configuration is working:
 
 ---
 
+## Tool Reranking
+
+When many tools are registered (built-in + user tools + MCP servers), their schemas consume significant prompt tokens on every turn. **Tool Reranking** is an opt-in feature that sends only the most relevant subset for each user message. See **[[Tool Reranking]]** for the full explanation, configuration reference, and tuning guide.
+
 ## Next Steps
 
 After configuring your provider, proceed to [[Getting Started]] to learn how to use the chat interface, switch between Plan and Act modes, and build your first 3D model.

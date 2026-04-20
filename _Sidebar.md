@@ -13,6 +13,7 @@
   * [[Creating Custom Tools]]
   * [[AGENTS.md|AGENTS-md]]
   * [[MCP Integration]]
+  * [[Tool Reranking]]
 * **Tutorials**
   * [[Tutorials]]
   * [[Tutorial: Simple Box]]
