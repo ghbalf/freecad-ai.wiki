@@ -12,6 +12,8 @@ With 50 built-in tools plus any user tools and MCP-server tools, the list of too
 - **Top N** — how many non-pinned tools to send (default `15`)
 - **Pinned tools** — comma-separated tool names that are *always* included, regardless of score (e.g. `list_objects, describe_object, take_screenshot`)
 - **LLM reranker provider** (visible only when method = LLM) — Provider / Base URL / API key / Model. Leave empty to inherit from the main LLM provider. Override individual fields to run the reranker through a different provider or model (e.g. a local Ollama model for fast, free reranking while the main chat uses a cloud provider).
+- **Model parameters (reranker)** — always-visible, editable per-model params table for the reranker's model. Shares the same `cfg.model_params` dict as the main Model Parameters table, keyed by model name. When an override model is set, edits save to that model's slot. When inheriting the main model, the table is prefilled with the main model's current params and edits *also* apply to the main model (last-save-wins against the main table). Critical for small Ollama models (`num_predict`, `top_k`, `repeat_penalty`) and for providers with required settings. The label above the table tells you which mode you're in.
+- **Test Reranker** button — sends a small canonical probe (5 tools, one clear query) to the reranker LLM using the *current* dialog values (no need to save first). Reports success with the picked tools or the exact error from the provider. Useful for diagnosing 4xx errors, auth failures, timeouts, and unparseable responses before sending a real chat message.
 
 When enabled, the Report View will print a line per user turn showing which method ran and which tools were selected:
 
@@ -124,6 +126,33 @@ By default, the LLM reranker uses the same provider, base URL, API key, and mode
 - **Provider + Base URL + API key + Model** — run reranking through a completely different provider (e.g. local Ollama while the main chat is Anthropic)
 - **Just Model** — same provider, but a smaller/faster model (e.g. main = `claude-opus-4-7`, reranker = `claude-haiku-4-5`)
 - **Nothing set** — pure inheritance; useful if you're just testing whether LLM reranking helps before tuning the provider
+
+### Reranker model parameters
+
+Sampling params for the reranker's model come from the shared `cfg.model_params[model]` dict, so a given model's params are consistent regardless of which role it plays. Two cases:
+
+- **Inherited model** — the reranker uses the main Model Parameters table's settings. Provider quirks like Moonshot/Kimi's locked `temperature=1` are inherited automatically. The inline reranker params table is prefilled with those values and stays editable; edits *also* apply to the main model since both tables write to the same `cfg.model_params[main_model]` entry.
+- **Override model** — the inline reranker params table edits params for that model specifically. Critical for small Ollama models (`num_predict: 128`, `top_k: 40`, `repeat_penalty: 1.1`) and for providers that reject the default `temperature=0.0`.
+
+Use the **Test Reranker** button after configuring the provider/model/params to verify the LLM call works before sending a real chat message. The button sends a small probe and shows one of three outcomes:
+
+- **Green (OK)** — LLM returned at least one valid tool name. The status shows which tools were picked and how many came from LLM vs. keyword top-up. A result like "2 from LLM, 3 from keyword top-up" means the LLM is contributing but the reranker is still topping up the remainder.
+- **Red (Error) — HTTP failure** — the provider returned a 4xx/5xx. Status shows the exact error message. Fix the provider/URL/key/model config.
+- **Red (Error) — 0 valid names** — the LLM responded but produced nothing usable (empty, malformed, all hallucinated names, or echoed control tags like `/no_think`). The raw response preview below the status message tells you what the model actually said. **Pick a different model.**
+
+### Choosing an Ollama reranker model
+
+Not every small Ollama model is a good reranker. What you need: a model that reliably outputs JSON arrays when instructed, with minimal commentary. Gotchas we've seen:
+
+- **Models that echo control tags.** Some fine-tunes (e.g. certain Gemma variants) will echo `/no_think` — a Qwen3 control tag FreeCAD AI appends to Ollama system prompts — as their entire response. The Test Reranker button flags this immediately (raw response = literally `/no_think`).
+- **Models without strong instruction-following.** Conversational or chat-focused fine-tunes may prepend "Sure! Here are the most relevant tools:" or wrap output in markdown. The parser handles both of those, but some models produce longer prose that nothing extracts from.
+
+Recommended starting points for Ollama reranking:
+- **Qwen2.5 / Qwen3 small variants** (`qwen2.5:3b`, `qwen3:1.7b`) — strong JSON output, support the `/no_think` tag properly
+- **Llama3 / Llama3.2** (`llama3.2:3b`) — solid general instruction-following
+- **Any instruct-tuned model ≥ 1.5B parameters** with good JSON benchmarks
+
+> **Ollama Base URL gotcha:** if you run reranking through a local or remote Ollama, the Base URL must end in **`/v1`**, not `/api/`. Example: `http://localhost:11434/v1` or `http://myhost:11434/v1`. Ollama exposes its OpenAI-compatible endpoints under `/v1/*` and its native endpoints under `/api/*` — FreeCAD AI uses the OpenAI-compatible interface, so `/api/` will return HTTP 404. See [[Configuration#Ollama (Local)]] for the full explanation.
 
 A good rule of thumb: the reranker sees at most `len(tools) * avg_description_length` tokens per user turn. For 50 tools with ~80-character descriptions, that's ~5K tokens of input and ~100 tokens of output. That fits comfortably within the free tier of most providers and runs in under a second on a cold Ollama model. No need to over-engineer the setup.
 

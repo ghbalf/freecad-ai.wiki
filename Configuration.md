@@ -171,9 +171,16 @@ No API key needed. Install Ollama and pull a model (see [[Installation#Ollama Se
 
 1. Set **Provider** to **Ollama**.
 2. Leave **API Key** empty.
-3. **Base URL**: `http://localhost:11434/v1` (default).
+3. **Base URL**: `http://localhost:11434/v1` (default) — or `http://<host>:11434/v1` for a remote Ollama.
 4. **Model**: enter the model name you pulled, e.g., `qwen3`, `llama3`, `qwen2.5-coder`.
 5. Click **Test Connection**, then **Save**.
+
+> **Important: always use the `/v1` path, not `/api/`.**
+> Ollama exposes **two** HTTP interfaces on the same port:
+> - **`/v1/*`** — OpenAI-compatible endpoints (`/v1/chat/completions`). This is what FreeCAD AI uses.
+> - **`/api/*`** — Ollama's native endpoints (`/api/chat`, `/api/generate`). FreeCAD AI does **not** use this.
+>
+> A Base URL ending in `/api/` will return HTTP 404 because the workbench will try to POST to `/api/chat/completions`, which doesn't exist. Always end the Base URL with `/v1`.
 
 **Recommended models for FreeCAD AI:**
 - `qwen3` -- good tool calling, 8B parameters, runs on most hardware
