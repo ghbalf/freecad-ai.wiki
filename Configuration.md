@@ -12,13 +12,13 @@ Open the settings dialog in any of these ways:
 - **Toolbar**: click the "AI Settings" button in the FreeCAD AI toolbar
 - **Chat panel footer**: click the gear icon at the bottom of the chat dock widget
 
-The dialog has sections for: LLM Provider, Model Parameters, Behavior, System Prompt, MCP Servers, User Tools, Skills, Hooks, and a Test Connection button.
+The dialog has sections for: LLM Provider, Model Parameters, Behavior, System Prompt, Tool Reranking, MCP Servers, User Tools, Skills, Hooks, and a Test Connection button.
 
-![Settings dialog — Provider, Parameters, System Prompt](images/settings-dialog.png)
+![Settings dialog — Provider, Model Parameters](images/settings-dialog.png)
 
-![Settings dialog — Behavior, MCP Servers](images/settings-dialog-2.png)
+![Settings dialog — Behavior, System Prompt, Tool Reranking](images/settings-dialog-2.png)
 
-![Settings dialog — User Tools, Skills, Hooks, Test Connection](images/settings-dialog-3.png)
+![Settings dialog — MCP Servers, User Tools, Skills, Hooks, Test Connection](images/settings-dialog-3.png)
 
 ### LLM Provider Section
 
