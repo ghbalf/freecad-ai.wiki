@@ -121,10 +121,17 @@ Click **Test Connection** to verify your provider settings. The workbench sends 
 - **Green text** -- connection successful, shows a snippet of the response.
 - **Red text** -- connection failed, shows the error message.
 
-After a successful connection test, a **vision probe** runs automatically. A small image containing a random 3-digit number is sent to the LLM. If the LLM reads the number correctly, vision is marked as supported. The result appears below the connection status:
+After a successful connection test, a **capability probe** runs automatically:
 
-- **"Vision: supported"** (green) -- the model can process images natively.
-- **"Vision: not supported"** (gray) -- the model cannot process images. If an MCP server provides a `describe_image` tool, images will be auto-described via that tool instead.
+- **Ollama**: capabilities are read directly from `/api/show` (authoritative), reporting `vision`, `tools`, and `thinking` support.
+- **All other providers**: a small image containing a random 3-digit number is sent to the LLM. If the LLM reads the number correctly, vision is marked as supported. Tool/thinking support comes from the provider's static capability flag.
+
+Results appear below the connection status:
+
+- **"Vision: supported"** / **"Vision: not supported"** -- whether the model can process images natively. If unsupported and an MCP server provides a `describe_image` tool, images will be auto-described via that tool instead.
+- **"Capabilities: tools: yes, thinking: no"** (Ollama only) -- shows whether the specific model supports OpenAI-style tool calling and reasoning chains. The `enable_tools` setting is gated on this — Ollama models that lack tool support (e.g., embedding or reranker models accidentally selected as the main model) will not have tool schemas sent to them.
+
+Detection results are **persisted in `config.json`** (`vision_detected`, `tools_detected`, `thinking_detected`). You only need to re-test when you change the provider, model, or base URL — the workbench resets these flags automatically when those fields change.
 
 The test temporarily applies whatever values are currently in the dialog (you do not need to save first).
 
@@ -300,7 +307,11 @@ This file is created automatically on first launch. You can edit it by hand, but
   "hooks_disabled": [],
   "system_prompt_override": "",
   "vision_detected": null,
-  "vision_override": null
+  "vision_override": null,
+  "tools_detected": null,
+  "thinking_detected": null,
+  "chat_dock_geometry": null,
+  "chat_dock_mw_state": null
 }
 ```
 
@@ -331,6 +342,10 @@ This file is created automatically on first launch. You can edit it by hand, but
 | `system_prompt_override` | string | `""` | Custom system prompt text. When non-empty, replaces the default static instructions. Dynamic sections (document state, skills, AGENTS.md) are still appended. Empty = use default. |
 | `vision_detected` | boolean or null | `null` | Result of the vision probe. `null` = not tested, `true` = vision supported, `false` = vision not supported. Set automatically by Test Connection. |
 | `vision_override` | boolean or null | `null` | Manual override for vision support. When set, takes precedence over `vision_detected`. Set via the "Model supports vision" checkbox in Settings. |
+| `tools_detected` | boolean or null | `null` | Result of the tool-calling probe. `null` = not tested or non-Ollama provider, `true`/`false` = detected via Ollama `/api/show`. When `true` or `false`, this overrides the provider's static capability flag for `supports_tools`. |
+| `thinking_detected` | boolean or null | `null` | Result of the thinking probe. `null` = not tested or non-Ollama provider, `true`/`false` = detected via Ollama `/api/show`. Informational; thinking mode is still configured via the `thinking` field. |
+| `chat_dock_geometry` | array or null | `null` | Saved chat dock window geometry (FreeCAD main-window byte array, base64-encoded). Restored automatically on workbench activation. Reset by closing/reopening the dock. |
+| `chat_dock_mw_state` | string or null | `null` | Saved FreeCAD main-window state (dock area, tab positions, base64-encoded). Used together with `chat_dock_geometry` to restore tabification across sessions. |
 
 ### MCP Server Entry Format
 
@@ -407,11 +422,22 @@ FreeCAD AI can attach images (viewport screenshots, pasted images, drag-and-drop
 
 ### Detection
 
-Vision support is detected automatically when you click **Test Connection** in Settings. After a successful connection test, a small image containing a random 3-digit number is sent to the LLM. If the LLM reads the number correctly, vision is marked as supported.
+Vision support is detected automatically when you click **Test Connection** in Settings. The detection path depends on the provider:
+
+- **Ollama**: the workbench calls `/api/show` for the configured model and reads its `capabilities` array (`vision`, `tools`, `thinking`). This is authoritative — no probe image is sent.
+- **All other providers**: a small image containing a random 3-digit number (default 128×64, 32pt font) is sent to the LLM. If the LLM reads the number correctly, vision is marked as supported.
+
+> **Probe image size note (v0.11.1+):** the OCR probe was bumped from 64×32 / 16pt to 128×64 / 32pt because some vision-capable Ollama models (notably `qwen3-vl:32b`) had a preprocessing cliff at the smaller size: the image was rejected before inference, producing a false "vision not supported" result. The larger probe gives 4× area headroom and works across the models tested. The Ollama `/api/show` path bypasses this entirely.
 
 You can also manually set vision support via the **"Model supports vision"** checkbox in the Behavior section of Settings. A **Reset** button appears when you have set a manual override, allowing you to return to the auto-detected value.
 
 Vision detection resets when you change the provider or model (since different models have different capabilities). The manual override is preserved across provider/model changes.
+
+### Tool calling and thinking detection (Ollama)
+
+For Ollama models, the same `/api/show` call also reports tool-calling and thinking support, persisted as `tools_detected` and `thinking_detected` in the config. The chat path then gates `enable_tools` on the detected value, so picking an Ollama embedding or reranker model as the main model won't push tool schemas to a model that can't handle them.
+
+For non-Ollama providers, tool support comes from the provider's static capability flag (e.g., Anthropic, OpenAI, OpenRouter all support tools by default; "Custom" defaults to off). `tools_detected` and `thinking_detected` stay `null` for those providers — the static flag is authoritative.
 
 ### Image Handling by Scenario
 

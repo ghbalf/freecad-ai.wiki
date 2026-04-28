@@ -34,11 +34,25 @@ Plan mode is the **review-first** approach. When you ask the LLM to create or mo
 - The LLM generates Python code and displays it in a fenced code block.
 - The code is **not executed automatically**. You review it first.
 - Each code block has **Execute** and **Copy** buttons:
-  - **Execute**: Runs the code directly in FreeCAD's Python interpreter.
+  - **Execute**: opens the **Review Code** dialog (see below) so you can validate and run the code.
   - **Copy**: Copies the code to your clipboard so you can paste it into FreeCAD's Python console or a macro.
 - If you ask a question (rather than a modeling request), the LLM answers normally without code.
 
 Plan mode is ideal for learning, auditing what the AI produces, and situations where you want full control.
+
+#### Review Code Dialog
+
+Clicking **Execute** on a Plan-mode code block opens a dialog with the proposed code and these controls:
+
+| Button | Action |
+|--------|--------|
+| **Edit** / **Lock** | Toggle the editor between read-only and editable. Useful for tweaking code before running. |
+| **Check** | Validate the code in a **headless FreeCAD sandbox** against a copy of the current document, without touching the live document. The sandbox catches not only Python exceptions but also FreeCAD's C++ console errors (e.g., invalid sketch constraints) and invalid resulting shapes (e.g., self-intersecting solids) — issues that don't raise Python exceptions and would otherwise pass silently. |
+| **Fix with AI** | Compose a follow-up message and send it back to the LLM. If the most recent **Check** or **Execute** produced an error, the prompt is pre-filled with that error text; otherwise it's a blank template you fill in ("describe what to change"). Either way the prompt is fully editable before sending. |
+| **Execute** | Run the code in the live document. Wrapped in an undo transaction. |
+| **Cancel** | Dismiss the dialog without running anything. |
+
+**Auto-attached viewport on retry:** when the LLM is asked to fix a failed run, the workbench attaches a viewport screenshot to the retry message automatically — so the LLM can see what the document actually looks like after the partial execution, not just the error text.
 
 ### Act Mode
 

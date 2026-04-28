@@ -8,8 +8,8 @@ FreeCAD AI is a workbench that adds an AI chat assistant to [FreeCAD](https://ww
 
 ## Key Features
 
-- **Chat interface** -- dock widget with streaming LLM responses
-- **Plan / Act modes** -- review generated code before execution (Plan) or let the assistant execute automatically (Act)
+- **Chat interface** -- dock widget with streaming LLM responses, persistent layout across FreeCAD sessions (geometry and tab grouping restored on workbench activation)
+- **Plan / Act modes** -- review generated code before execution (Plan) or let the assistant execute automatically (Act). Plan mode includes **Check** and **Fix with AI** buttons for sandbox-validated code review (catches FreeCAD C++ console errors and invalid shapes that don't raise Python exceptions)
 - **50 built-in tools** -- structured FreeCAD operations (sketch, edit sketch, pad, pocket, revolve, loft, sweep, fillet, chamfer, shell, patterns, mirror, boolean, viewport control, etc.) wrapped in undo transactions
 - **7 built-in skills** -- reusable instruction sets the model invokes autonomously or via `/command` (enclosure, gear, fastener holes, thread inserts, lattice, sketch-from-image, skill-creator)
 - **Skill optimizer** -- iteratively improve skill instructions via test-evaluate-modify loop (`/optimize-skill`)
@@ -19,8 +19,8 @@ FreeCAD AI is a workbench that adds an AI chat assistant to [FreeCAD](https://ww
 - **Session resume** -- conversations auto-save; reload any of the last 20 sessions
 - **20+ LLM providers** -- Ollama, Anthropic, OpenAI, Gemini, OpenRouter, and 15 more (see table below), plus any OpenAI-compatible endpoint
 - **Dark mode** -- chat widget automatically adapts to FreeCAD's light/dark theme (theme changes require FreeCAD restart)
-- **Vision routing** -- auto-detects LLM vision capability; non-vision models use MCP fallback
-- **Image support** -- attach viewport screenshots and images to chat messages (capture, attach, drag-drop, paste)
+- **Vision routing** -- auto-detects LLM vision capability via Ollama `/api/show` (authoritative) or OCR probe (other providers); non-vision models use MCP fallback. Ollama also reports `tools` and `thinking` capabilities, gating tool-call sends on per-model support
+- **Image support** -- attach viewport screenshots and images to chat messages (capture, attach, drag-drop, paste); auto-attach viewport on error retries so the LLM can see the resulting state
 - **AGENTS.md support** -- project-level instructions with include directives and variable substitution
 - **User extension tools** -- register your own Python functions as LLM-callable tools (`.py` or `.FCMacro`)
 - **File attachments** -- attach text files, PDFs, and documents to chat; binary files handled via hooks
