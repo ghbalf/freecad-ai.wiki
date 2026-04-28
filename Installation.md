@@ -37,7 +37,9 @@ To update later, `git pull` in your clone and copy again.
 
 ### Method 3: FreeCAD Addon Manager
 
-Not yet available via the Addon Manager. This is planned for a future release.
+Submission to the FreeCAD Addon Manager registry is **in progress** (as of v0.12.0-alpha). The workbench now meets the [Addon Academy quality requirements](https://freecad.github.io/Addon-Academy/Guides/Publishing/Indexed) — FreeCAD-native preferences page, valid `package.xml`, `LGPL-2.1-or-later` SPDX identifier, zero external dependencies, GDPR-safe (LLM calls go to user-configured providers only), and the Qt compat shim that abstracts PySide2/PySide6.
+
+Until the "Addon - Addition" issue is opened and merged on [FreeCAD/FreeCAD-addons](https://github.com/FreeCAD/FreeCAD-addons), please use Method 1 (symlink) or Method 2 (direct copy). This page will be updated with the actual install steps once the workbench appears in the Addon Manager.
 
 ### Mod Directory Locations by Platform
 

@@ -139,6 +139,42 @@ After verifying, click **Save** to persist settings or **Cancel** to discard cha
 
 ---
 
+## FreeCAD Preferences Page
+
+Starting in v0.12.0-alpha, FreeCAD AI also registers a native preferences page at **Edit → Preferences → FreeCAD AI**, following the convention used by every workbench listed in the FreeCAD Addon Manager. This is in addition to (not a replacement for) the AI Settings dialog described above.
+
+### What the preferences page exposes
+
+The preferences page shows 8 fields — the basics that map cleanly to FreeCAD's flat parameter store:
+
+| Field | Type | Notes |
+|-------|------|-------|
+| Provider | dropdown | Same provider list as the AI Settings dialog |
+| Base URL | text | API endpoint |
+| Model | text | Model identifier |
+| API Key | password | Supports `file:` and `cmd:` prefixes (see [Dynamic API Keys](#dynamic-api-keys)) |
+| Max Output Tokens | spin box | 256–262144 |
+| Mode | dropdown | `plan` / `act` |
+| Thinking | dropdown | `off` / `on` / `extended` |
+| Enable Tools | checkbox | Disable to force code-generation fallback |
+
+Everything else — MCP servers, skills, hooks, model parameters, system prompt, viewport capture, tool reranking — stays in the AI Settings dialog. Those fields use nested data structures (lists of dicts, base64-encoded dock state) that don't flatten naturally to FreeCAD's `GetInt` / `GetString` / `GetBool` parameter store.
+
+### How the two UIs stay in sync
+
+FreeCAD AI keeps `~/.config/FreeCAD/FreeCADAI/config.json` as the **primary** config surface and mirrors the 8 preference-page fields into FreeCAD's parameter store at `BaseApp/Preferences/Mod/FreeCADAI`:
+
+- **On config load**: any values present in the parameter store override the JSON values for the 8 mirrored fields. This means changes you make in **Edit → Preferences** are picked up the next time the workbench loads its config.
+- **On config save**: the 8 mirrored fields are written back to the parameter store. Changes you make in the AI Settings dialog automatically propagate to the preferences page.
+
+If you only ever use one of the two UIs, you don't need to think about the bridge — both surfaces stay consistent. If you set a value via the parameter file directly (e.g., editing `~/.config/FreeCAD/FreeCAD.cfg` by hand) that's out of range for an enum field, the bridge ignores it defensively and falls back to the JSON value.
+
+### Why two UIs?
+
+The Addon Manager workflow assumes every workbench has an Edit → Preferences entry — that's what users look for first. The AI Settings dialog predates the Addon Manager work and exposes the full surface (including features that have no flat-key equivalent), so removing it would be a regression. Both stay.
+
+---
+
 ## Provider Setup
 
 ### Provider Comparison
@@ -696,7 +732,9 @@ FreeCAD AI creates several directories under `~/.config/FreeCAD/FreeCADAI/`:
 
 ## Dynamic API Keys
 
-Instead of pasting a literal API key, you can use dynamic token resolution. This is useful for OAuth tokens that expire and need periodic refresh.
+Instead of pasting a literal API key, you can use dynamic token resolution. This keeps secrets out of `config.json` and supports OAuth tokens that expire and need periodic refresh.
+
+> **Note on platform coverage:** the workbench is developed and tested on Linux. The macOS and Windows examples below follow the documented behavior of the underlying tools (`security`, `CredentialManager`, `expanduser`/`expandvars`, `subprocess.run(shell=True)`) but have **not** been verified on those OSes by the maintainer. If you run into a platform-specific issue, please [open an issue](https://github.com/ghbalf/freecad-ai/issues) — patches and corrections welcome.
 
 ### Formats
 
@@ -708,7 +746,35 @@ Instead of pasting a literal API key, you can use dynamic token resolution. This
 
 The token is resolved **on every request**, so refreshed tokens are picked up automatically.
 
-### Examples
+### `file:` — read key from a file
+
+The path supports `~` expansion (`file:~/token`) and OS environment variables (`$HOME` on Unix, `%APPDATA%` on Windows). Both are evaluated on every request.
+
+| OS | Example |
+|----|---------|
+| Linux/macOS | `file:~/.config/anthropic-key` |
+| Windows | `file:%APPDATA%\freecad-ai\anthropic-key.txt` |
+
+Lock the file down with filesystem permissions: `chmod 600` on Unix, file properties → security → restrict to your user account on Windows.
+
+### `cmd:` — run a command, use stdout as the key
+
+Lets you delegate to the OS's native secret store via that store's CLI. The command runs in a shell (`/bin/sh -c` on Unix, `cmd.exe /c` on Windows), so pipes, subcommands, and shell variables work.
+
+| OS | Native store | Example |
+|----|----|---------|
+| Linux | libsecret (GNOME Keyring, KWallet) via `libsecret-tools` | `cmd:secret-tool lookup service freecad-ai account anthropic` |
+| macOS | Keychain | `cmd:security find-generic-password -a anthropic -s freecad-ai -w` |
+| Windows | Credential Manager (needs the [`CredentialManager` PowerShell module](https://www.powershellgallery.com/packages/CredentialManager)) | `cmd:powershell -Command "(Get-StoredCredential -Target 'freecad-ai-anthropic').GetNetworkCredential().Password"` |
+| Any | GPG | `cmd:gpg --decrypt ~/keys/anthropic.gpg` |
+
+To populate the stores once:
+
+- **Linux:** `secret-tool store --label="freecad-ai anthropic" service freecad-ai account anthropic`
+- **macOS:** `security add-generic-password -a anthropic -s freecad-ai -w 'sk-ant-…'`
+- **Windows (PowerShell):** `New-StoredCredential -Target 'freecad-ai-anthropic' -UserName anthropic -Password (Read-Host -AsSecureString)`
+
+### OAuth refresh examples
 
 **Google Cloud / Vertex AI** (token refreshed by `gcloud`):
 
@@ -736,7 +802,7 @@ With a cron job like:
 
 ### Notes
 
-- `file:` supports `~` expansion (e.g., `file:~/token.txt`)
+- `file:` supports `~` expansion (e.g., `file:~/token.txt`) and environment-variable expansion (`$VAR`, `%VAR%`)
 - `cmd:` has a 10-second timeout to prevent hanging
 - `cmd:` runs in a shell, so pipes and subcommands work (e.g., `cmd:cat ~/.token | tr -d '\n'`)
 - If a `file:` path doesn't exist or a `cmd:` command fails, the request proceeds with an empty key (the LLM provider will return a 401 error)

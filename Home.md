@@ -26,6 +26,7 @@ FreeCAD AI is a workbench that adds an AI chat assistant to [FreeCAD](https://ww
 - **File attachments** -- attach text files, PDFs, and documents to chat; binary files handled via hooks
 - **MCP integration** -- connect external Model Context Protocol servers to extend available tools, with per-server timeout configuration
 - **Zero external dependencies** -- uses only Python stdlib (`urllib`, `json`, `threading`, `ssl`)
+- **FreeCAD-native preferences** -- Edit → Preferences → FreeCAD AI page for the basics (provider, model, API key, mode, thinking, max tokens), kept in sync with the full AI Settings dialog via a JSON ↔ ParamGet bridge
 
 ## Quick Start
 
