@@ -14,7 +14,7 @@ When FreeCAD AI builds the system prompt (in `build_system_prompt()` inside `cor
 
 1. **Active document's directory** -- the folder containing the currently open `.FCStd` file
 2. **Parent directories** -- up to 3 levels above the document directory
-3. **User config directory** -- `~/.config/FreeCAD/FreeCADAI/AGENTS.md`
+3. **User config directory** -- `<FreeCADAI dir>/AGENTS.md`
 
 The first file found wins. If neither `AGENTS.md` nor `FREECAD_AI.md` exists at any of these locations, no project instructions are included.
 
@@ -164,7 +164,7 @@ The full processing order when `load_agents_md()` is called:
 
 - **Keep instructions focused and specific.** The entire AGENTS.md content is included in every LLM request, so long files increase token usage.
 - **Use includes for shared standards.** If multiple projects share the same material specs or naming conventions, put those in separate files and include them.
-- **Put general defaults in the user config.** Place `~/.config/FreeCAD/FreeCADAI/AGENTS.md` with defaults that apply to all your projects.
+- **Put general defaults in the user config.** Place `<FreeCADAI dir>/AGENTS.md` with defaults that apply to all your projects.
 - **Put project-specific instructions next to your `.FCStd` file.** This ensures the instructions travel with the project if you move or share it.
 - **Leverage parent directory search.** For a workspace with multiple related FreeCAD files, put a shared `AGENTS.md` one level up and project-specific overrides in each subdirectory.
 - **Use variables for dynamic context.** `{{object_count}}` and `{{active_body}}` help the LLM understand the current state without you describing it manually.

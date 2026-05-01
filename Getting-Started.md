@@ -193,7 +193,7 @@ The LLM uses `list_documents` and `switch_document`. All subsequent tool calls o
 
 ## Using Skills
 
-Skills are reusable instruction sets that guide the LLM through complex, multi-step construction patterns. They are stored as Markdown files in `~/.config/FreeCAD/FreeCADAI/skills/<name>/SKILL.md`.
+Skills are reusable instruction sets that guide the LLM through complex, multi-step construction patterns. They are stored as Markdown files in `<FreeCADAI dir>/skills/<name>/SKILL.md`. (`<FreeCADAI dir>` resolves to `~/.config/FreeCAD/v1-1/FreeCADAI/` on FreeCAD 1.1+ Linux, `~/.config/FreeCAD/FreeCADAI/` on older FreeCAD — see [[Configuration#configuration-paths|Configuration paths]] for the full resolution order and migration notes.)
 
 ### Invoking a Skill
 
@@ -226,10 +226,10 @@ This typically requires 15-20 tool calls and runs automatically in Act mode.
 
 ### Creating Your Own Skills
 
-Create a new directory under `~/.config/FreeCAD/FreeCADAI/skills/` with a `SKILL.md` file:
+Create a new directory under `<FreeCADAI dir>/skills/` with a `SKILL.md` file:
 
 ```
-~/.config/FreeCAD/FreeCADAI/skills/my-skill/SKILL.md
+<FreeCADAI dir>/skills/my-skill/SKILL.md
 ```
 
 The SKILL.md file should contain:
@@ -306,7 +306,7 @@ Image-specific controls (Capture, image paste/drop) are automatically disabled i
   - "Body not found" -- the body name may have been renamed by FreeCAD; use `get_document_state` to check.
   - "Sketch not found" -- same naming issue; FreeCAD may assign different internal names than requested.
 - If the model seems stuck or generates nonsensical output, click **New** to start a fresh conversation.
-- Check the session log at `~/.config/FreeCAD/FreeCADAI/logs/latest_session.json` for debugging.
+- Check the session log at `<FreeCADAI dir>/logs/latest_session.json` for debugging.
 
 ---
 

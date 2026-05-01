@@ -22,7 +22,7 @@ FreeCAD AI can connect to external MCP servers to gain additional tools -- files
 
 ### Configuration
 
-Add MCP servers in the **Settings dialog > MCP Servers** section, or directly in `~/.config/FreeCAD/FreeCADAI/config.json`:
+Add MCP servers in the **Settings dialog > MCP Servers** section, or directly in `<FreeCADAI dir>/config.json`:
 
 ```json
 {

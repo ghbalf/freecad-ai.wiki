@@ -4,13 +4,13 @@ Skills are reusable instruction sets that teach the LLM how to build specific ty
 
 ## Overview
 
-Skills are stored in `~/.config/FreeCAD/FreeCADAI/skills/`. Each skill is a directory containing:
+Skills are stored in `<FreeCADAI dir>/skills/`. Each skill is a directory containing:
 
 - **SKILL.md** (required): Markdown instructions that get injected into the LLM prompt. These tell the assistant exactly what FreeCAD operations to perform, in what order, with what parameters. May include optional YAML frontmatter with `name` and `description` fields.
 - **handler.py** (optional): A Python module with an `execute(args)` function. When present, the handler runs before prompt injection and can perform calculations, validate parameters, or return direct output.
 - **references/** (optional): Directory containing additional documentation files loaded on demand. Useful for keeping SKILL.md concise while providing detailed reference data (dimension tables, material properties, etc.).
 
-Skills are loaded automatically when the `SkillsRegistry` is created. The registry scans every subdirectory under `SKILLS_DIR` (`~/.config/FreeCAD/FreeCADAI/skills/`), looking for directories that contain a `SKILL.md` file.
+Skills are loaded automatically when the `SkillsRegistry` is created. The registry scans every subdirectory under `SKILLS_DIR` (`<FreeCADAI dir>/skills/`), looking for directories that contain a `SKILL.md` file.
 
 ## Invoking Skills
 
@@ -51,7 +51,7 @@ The execution flow when you type a `/command`:
 Skills are discovered at registry creation time:
 
 ```
-~/.config/FreeCAD/FreeCADAI/skills/
+<FreeCADAI dir>/skills/
   enclosure/
     SKILL.md              <-- loaded
   gear/
@@ -104,7 +104,7 @@ FreeCAD AI ships with 7 built-in skills covering common mechanical design tasks:
 | `/sketch-from-image` | Extract 2D geometry from an attached image and create a FreeCAD sketch |
 | `/skill-creator` | Meta-skill that guides you through creating new skills interactively |
 
-The built-in skills are bundled in the workbench source at `skills/` and are copied to `SKILLS_DIR` on first run. You can modify them freely -- your copies in `~/.config/FreeCAD/FreeCADAI/skills/` take precedence.
+The built-in skills are bundled in the workbench source at `skills/` and are copied to `SKILLS_DIR` on first run. You can modify them freely -- your copies in `<FreeCADAI dir>/skills/` take precedence.
 
 ## Skill Descriptions in the System Prompt
 

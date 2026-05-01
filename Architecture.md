@@ -293,7 +293,7 @@ def get_config() -> AppConfig:
     return _config
 ```
 
-Configuration is stored as JSON at `~/.config/FreeCAD/FreeCADAI/config.json`. The `AppConfig` dataclass includes provider settings, mode, max tokens, temperature, thinking mode, and MCP server configs.
+Configuration is stored as JSON at `<FreeCADAI dir>/config.json`. The `AppConfig` dataclass includes provider settings, mode, max tokens, temperature, thinking mode, and MCP server configs. `<FreeCADAI dir>` is resolved at module-import time via `_resolve_config_dir()` in `freecad_ai/config.py` — see [[Configuration#configuration-paths|Configuration paths]] for the resolution order and the v0.13.0-alpha migration logic.
 
 ### Tool Registry Schema Generation
 
@@ -315,7 +315,7 @@ When a server is configured with `"deferred": true` (the default), MCP tools are
 
 ## Configuration
 
-All settings live in `~/.config/FreeCAD/FreeCADAI/`:
+All settings live in `<FreeCADAI dir>/`:
 
 | Path | Content |
 |------|---------|

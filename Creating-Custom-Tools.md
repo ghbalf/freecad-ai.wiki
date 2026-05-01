@@ -6,7 +6,7 @@ User extension tools let you register your own Python functions as tools that th
 
 ## Quick Start
 
-1. Create a `.py` file in `~/.config/FreeCAD/FreeCADAI/tools/`:
+1. Create a `.py` file in `<FreeCADAI dir>/tools/`:
 
 ```python
 import math
@@ -107,7 +107,7 @@ Other types (e.g., `list`, `dict`, `tuple`) are not supported and will be skippe
 Both `.py` and `.FCMacro` files are supported. A single file can contain multiple tool functions.
 
 ```
-~/.config/FreeCAD/FreeCADAI/tools/
+<FreeCADAI dir>/tools/
   bolt_circle.py       # one tool function
   my_shapes.py         # multiple tool functions
   legacy_macro.FCMacro  # FreeCAD macro with typed functions
@@ -148,10 +148,10 @@ You can also manage files directly:
 
 ```bash
 # Add a tool
-cp my_tool.py ~/.config/FreeCAD/FreeCADAI/tools/
+cp my_tool.py <FreeCADAI dir>/tools/
 
 # Remove a tool
-rm ~/.config/FreeCAD/FreeCADAI/tools/my_tool.py
+rm <FreeCADAI dir>/tools/my_tool.py
 
 # Disable without removing (in config.json)
 "user_tools_disabled": ["my_tool.py"]
@@ -161,7 +161,7 @@ rm ~/.config/FreeCAD/FreeCADAI/tools/my_tool.py
 
 ## How It Works
 
-1. On startup (first Act-mode message), the tool registry scans `~/.config/FreeCAD/FreeCADAI/tools/`.
+1. On startup (first Act-mode message), the tool registry scans `<FreeCADAI dir>/tools/`.
 2. Each `.py`/`.FCMacro` file is validated with AST (no execution).
 3. Valid files are imported and functions are introspected.
 4. Each function becomes a `ToolDefinition` with a `user_` prefix.

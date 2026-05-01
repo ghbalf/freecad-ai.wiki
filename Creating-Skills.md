@@ -4,10 +4,10 @@ This guide explains how to create your own skills for FreeCAD AI. Skills are the
 
 ## Skill Directory Structure
 
-Each skill lives in its own directory under `~/.config/FreeCAD/FreeCADAI/skills/`:
+Each skill lives in its own directory under `<FreeCADAI dir>/skills/`:
 
 ```
-~/.config/FreeCAD/FreeCADAI/skills/
+<FreeCADAI dir>/skills/
   my-skill/
     SKILL.md          # Required: LLM instructions
     VALIDATION.md     # Optional: geometry validation rules
@@ -487,8 +487,8 @@ After creating a skill, verify it works:
 
 Skills are fully portable. To share a skill:
 
-1. **Copy the skill directory** (e.g., `~/.config/FreeCAD/FreeCADAI/skills/my-skill/`) to a zip file, git repo, or file share.
-2. **The recipient** copies the directory into their own `~/.config/FreeCAD/FreeCADAI/skills/`.
+1. **Copy the skill directory** (e.g., `<FreeCADAI dir>/skills/my-skill/`) to a zip file, git repo, or file share.
+2. **The recipient** copies the directory into their own `<FreeCADAI dir>/skills/`.
 3. **Restart FreeCAD** (or close and reopen the chat panel) to reload the skills registry.
 
 Skills have no external dependencies beyond FreeCAD itself. The SKILL.md is plain Markdown and handler.py uses only Python stdlib (plus any FreeCAD modules if called within FreeCAD).
@@ -497,13 +497,13 @@ Skills have no external dependencies beyond FreeCAD itself. The SKILL.md is plai
 
 ```bash
 # Share your skill
-cd ~/.config/FreeCAD/FreeCADAI/skills/my-skill
+cd <FreeCADAI dir>/skills/my-skill
 git init && git add . && git commit -m "Initial skill"
 git remote add origin https://github.com/user/freecad-skill-my-skill
 git push -u origin main
 
 # Install someone's skill
-cd ~/.config/FreeCAD/FreeCADAI/skills
+cd <FreeCADAI dir>/skills
 git clone https://github.com/user/freecad-skill-my-skill my-skill
 ```
 

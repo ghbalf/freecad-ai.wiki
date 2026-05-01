@@ -90,7 +90,7 @@ Each server in the list shows its status tags (e.g., `(deferred)`, `(disabled)`)
 
 ### User Tools Section
 
-Register your own Python functions as LLM-callable tools. Files in `~/.config/FreeCAD/FreeCADAI/tools/` are automatically discovered and validated.
+Register your own Python functions as LLM-callable tools. Files in `<FreeCADAI dir>/tools/` are automatically discovered and validated.
 
 - **Tool list** -- shows all discovered tool files with status indicators:
   - `✓` valid (green) -- tool loaded successfully
@@ -108,7 +108,7 @@ See [[Creating Custom Tools]] for the function convention and examples.
 Shows all installed skills (built-in and user-created) with status indicators:
 
 - `✓` **built-in** -- using the repo's version (or user copy matches built-in)
-- `⚠` **modified** -- user copy in `~/.config/FreeCAD/FreeCADAI/skills/` differs from the built-in version. This can happen when the workbench is updated but the user copy is stale.
+- `⚠` **modified** -- user copy in `<FreeCADAI dir>/skills/` differs from the built-in version. This can happen when the workbench is updated but the user copy is stale.
 - `☆` **user** -- user-created skill with no built-in equivalent
 
 - **Reset to Built-in** -- deletes the user copy and reverts to the built-in version. Only available for skills that have both a user copy and a built-in version.
@@ -162,7 +162,7 @@ Everything else — MCP servers, skills, hooks, model parameters, system prompt,
 
 ### How the two UIs stay in sync
 
-FreeCAD AI keeps `~/.config/FreeCAD/FreeCADAI/config.json` as the **primary** config surface and mirrors the 8 preference-page fields into FreeCAD's parameter store at `BaseApp/Preferences/Mod/FreeCADAI`:
+FreeCAD AI keeps `<FreeCADAI dir>/config.json` as the **primary** config surface and mirrors the 8 preference-page fields into FreeCAD's parameter store at `BaseApp/Preferences/Mod/FreeCADAI`:
 
 - **On config load**: any values present in the parameter store override the JSON values for the 8 mirrored fields. This means changes you make in **Edit → Preferences** are picked up the next time the workbench loads its config.
 - **On config save**: the 8 mirrored fields are written back to the parameter store. Changes you make in the AI Settings dialog automatically propagate to the preferences page.
@@ -307,10 +307,76 @@ Note: tool calling is disabled for custom providers by default. The assistant wi
 Settings are stored at:
 
 ```
-~/.config/FreeCAD/FreeCADAI/config.json
+<FreeCADAI dir>/config.json
 ```
 
 This file is created automatically on first launch. You can edit it by hand, but using the settings dialog is recommended.
+
+### Configuration paths
+
+`<FreeCADAI dir>` is resolved on workbench load using the order below (highest precedence first):
+
+1. **`$FREECAD_AI_CONFIG_DIR`** environment variable, if set. Used verbatim. Useful for isolated profiles, sync-friendly locations (Syncthing, Dropbox), or pinning a fixed path during migration testing.
+2. **`<FreeCAD user config dir>/FreeCADAI/`** when the workbench runs inside FreeCAD. On FreeCAD 1.1+ Linux this is `~/.config/FreeCAD/v1-1/FreeCADAI/` — version-scoped under XDG_CONFIG_HOME, top-level alongside FreeCAD's own `FreeCAD.conf` / `user.cfg` / `system.cfg`. The path is obtained via `FreeCAD.getUserConfigDir()` when available, otherwise derived from `FreeCAD.Version()` plus `$XDG_CONFIG_HOME` (default `~/.config`):
+   - **Linux**: `~/.config/FreeCAD/v1-1/FreeCADAI/`
+   - **macOS** *(untested by maintainer)*: `~/Library/Preferences/FreeCAD/v1-1/FreeCADAI/`
+   - **Windows** *(untested)*: `%APPDATA%\FreeCAD\v1-1\FreeCADAI\`
+   On FreeCAD <1.1 the result is the unversioned `~/.config/FreeCAD/FreeCADAI/` (or platform equivalent).
+3. **`~/.config/FreeCAD/FreeCADAI/`** legacy fallback when FreeCAD is not importable — pytest, console scripts, plain Python REPL.
+
+> **Why under `.config/FreeCAD/v1-1/`?** FreeCAD 1.1 introduced version-scoped user dirs so different FreeCAD installs don't share settings. The workbench's data is config-shaped (settings, secrets, conversation logs) so it belongs under `XDG_CONFIG_HOME` (default `~/.config/`), not `XDG_DATA_HOME` (`~/.local/share/`, where `Mod/` and `Macro/` live). v0.13.0-alpha aligns with that XDG split. Earlier workbench versions hardcoded `~/.config/FreeCAD/FreeCADAI/` (right XDG namespace, but unversioned), leaving users on FreeCAD 1.1+ with two side-by-side `FreeCADAI/` trees: the live unversioned one, plus a stale snapshot inside `~/.config/FreeCAD/v1-1/` that FreeCAD's own version-bump migration created. See issue [#9](https://github.com/ghbalf/freecad-ai/issues/9).
+
+### One-shot migration on first launch of v0.13.0-alpha+
+
+Existing v0.12.x and earlier installs are auto-migrated on first import of `freecad_ai.config` under v0.13.0-alpha+. Migration is **rename-then-move with a two-stage candidate search and an automatic sweep**.
+
+#### The five steps
+
+| # | Action |
+|---|---|
+| 1 | If `<target>/.freecad_ai_active_marker` already exists, skip migration entirely (marker is the "done" signal) and jump to step 5 (sweep). |
+| 2 | If `<target>` already exists *without* a marker (e.g. FreeCAD 1.1's own first-launch migration created a stale `FreeCADAI/` snapshot at `~/.config/FreeCAD/v1-1/FreeCADAI/`), rename it to `<target>.pre-v0.13-snapshot/` — frees the name without overwriting. |
+| 3 | Pick the first **historical candidate** that has user content as migration source. Order: (a) `<FreeCAD user data dir>/FreeCADAI/` — the v0.13.0-alpha pre-release wrote here briefly under XDG_DATA_HOME, only relevant on the maintainer's machine; (b) `~/.config/FreeCAD/FreeCADAI/` — every released build before v0.13.0-alpha. |
+| 4 | **Move** the chosen source to `<target>` (`shutil.move` — atomic same-filesystem rename when possible; copy-then-remove fallback for cross-device moves). The source ceases to exist; no copy is left behind. If no candidate has content, create an empty `<target>` (fresh install). |
+| 5 | **Sweep**: rename any *remaining* historical candidates that still have content to `<candidate>.duplicate-cleanup/` (timestamped if collision). Catches duplicates left by an aborted/copy-based prior migration. Sweep runs on every launch, not just first migration. |
+| 6 | Drop the marker file `<target>/.freecad_ai_active_marker`. |
+
+#### Properties
+
+- **Idempotent** — once the marker exists, subsequent runs skip migration. Removing the marker forces a re-migration. The sweep still runs every launch (cheap if no candidates exist).
+- **Best-effort** — if any step raises (permissions, full disk, exotic filesystem) the workbench logs the error to stderr and falls back to a candidate path that still exists, so the workbench still loads. Better degraded than dead.
+- **Collision-safe** — pre-existing `FreeCADAI.pre-v0.13-snapshot/` or `FreeCADAI.duplicate-cleanup/` from a previously-aborted migration is preserved by appending a Unix timestamp to the new backup name.
+
+#### What to do with the backup directories
+
+After migration, two kinds of backup may exist:
+
+- **`<target>.pre-v0.13-snapshot/`** (in `<FreeCAD user config dir>/`) — the stale `FreeCADAI/` snapshot FreeCAD's own migration created at the new target path. Pre-existed; never the source of truth.
+- **`<candidate>.duplicate-cleanup/`** (typically next to `~/.config/FreeCAD/`) — historical candidate paths that still had content after the chosen source was moved. From a partially-completed prior migration; data already lives at the active location.
+
+Both are untouched by the workbench going forward — safe to delete after verifying the new active location works:
+
+```bash
+# Linux. Adjust paths if you're on a different platform.
+ls -la ~/.config/FreeCAD/v1-1/FreeCADAI/    # active config dir (FreeCAD 1.1+)
+ls -la ~/.config/FreeCAD/v1-1/FreeCADAI.pre-v0.13-snapshot/    # FreeCAD's stale snapshot
+ls -la ~/.config/FreeCAD/FreeCADAI.duplicate-cleanup/    # legacy duplicate
+
+rm -rf ~/.config/FreeCAD/v1-1/FreeCADAI.pre-v0.13-snapshot/
+rm -rf ~/.config/FreeCAD/FreeCADAI.duplicate-cleanup/
+```
+
+Use the workbench for at least one session before deleting — that confirms the new location is working.
+
+### Forcing a custom location
+
+```bash
+FREECAD_AI_CONFIG_DIR=~/work/freecad-ai-profile-1 freecad
+```
+
+The path is created if it doesn't exist. No migration runs in this mode — you start with an empty profile (or whatever's already in that directory).
+
+
 
 ### Full Schema
 
@@ -574,7 +640,7 @@ The optimizer runs all iterations automatically inside a single tool call. Each 
 
 ### Version History
 
-The optimizer saves all versions under `~/.config/FreeCAD/FreeCADAI/skills/<name>/.optimize/`:
+The optimizer saves all versions under `<FreeCADAI dir>/skills/<name>/.optimize/`:
 
 - `SKILL.md.original` -- backup of the original (never overwritten)
 - `v1.md`, `v2.md`, ... -- each iteration's SKILL.md
@@ -590,10 +656,10 @@ Hooks are user-defined Python scripts that fire on lifecycle events. They can bl
 
 ### Hook Structure
 
-Each hook is a named directory under `~/.config/FreeCAD/FreeCADAI/hooks/` containing a `hook.py` file:
+Each hook is a named directory under `<FreeCADAI dir>/hooks/` containing a `hook.py` file:
 
 ```
-~/.config/FreeCAD/FreeCADAI/hooks/
+<FreeCADAI dir>/hooks/
 ├── safety-guard/
 │   └── hook.py
 └── my-logger/
@@ -686,7 +752,9 @@ Instead, binary file conversion is handled through two extensibility paths:
 A ready-to-use example hook is included in the repository at `docs/hooks/file-attach-example/`. To install:
 
 ```bash
-cp -r docs/hooks/file-attach-example/ ~/.config/FreeCAD/FreeCADAI/hooks/file-attach/
+# Replace <FreeCADAI dir> with your actual path — see "Configuration paths" above.
+# On FreeCAD 1.1+ Linux this is ~/.config/FreeCAD/v1-1/FreeCADAI/.
+cp -r docs/hooks/file-attach-example/ "<FreeCADAI dir>/hooks/file-attach/"
 ```
 
 It supports PDF (via `pdftotext` or `pandoc`), DOCX/ODT/RTF (via `pandoc` or LibreOffice), and XLSX (via `ssconvert` or LibreOffice). Install the tools you need:
@@ -717,16 +785,16 @@ def on_file_attach(context):
 
 ## Other Configuration Directories
 
-FreeCAD AI creates several directories under `~/.config/FreeCAD/FreeCADAI/`:
+FreeCAD AI creates several directories under `<FreeCADAI dir>/` (see [Configuration paths](#configuration-paths) for what `<FreeCADAI dir>` resolves to):
 
 | Directory | Purpose |
 |-----------|---------|
-| `~/.config/FreeCAD/FreeCADAI/` | Root config directory. Contains `config.json`. |
-| `~/.config/FreeCAD/FreeCADAI/conversations/` | Auto-saved chat sessions. The last 20 sessions are available for reload via the "Load" button in the chat footer. |
-| `~/.config/FreeCAD/FreeCADAI/skills/` | User-created skills. Each skill is a subdirectory containing a `SKILL.md` file. See [[Skills]]. |
-| `~/.config/FreeCAD/FreeCADAI/tools/` | User extension tools. `.py` and `.FCMacro` files with typed functions. See [[Creating Custom Tools]]. |
-| `~/.config/FreeCAD/FreeCADAI/hooks/` | User-defined hooks. Each hook is a subdirectory containing a `hook.py` file. See Hooks section above. |
-| `~/.config/FreeCAD/FreeCADAI/logs/` | Session logs. `latest_session.json` contains the most recent session's tool call log. |
+| `<FreeCADAI dir>/` | Root config directory. Contains `config.json`. |
+| `<FreeCADAI dir>/conversations/` | Auto-saved chat sessions. The last 20 sessions are available for reload via the "Load" button in the chat footer. |
+| `<FreeCADAI dir>/skills/` | User-created skills. Each skill is a subdirectory containing a `SKILL.md` file. See [[Skills]]. |
+| `<FreeCADAI dir>/tools/` | User extension tools. `.py` and `.FCMacro` files with typed functions. See [[Creating Custom Tools]]. |
+| `<FreeCADAI dir>/hooks/` | User-defined hooks. Each hook is a subdirectory containing a `hook.py` file. See Hooks section above. |
+| `<FreeCADAI dir>/logs/` | Session logs. `latest_session.json` contains the most recent session's tool call log. |
 
 ---
 
@@ -791,14 +859,16 @@ cmd:az account get-access-token --query accessToken -o tsv
 **External refresh script** (cron job writes token to a file):
 
 ```
-file:~/.config/FreeCAD/FreeCADAI/oauth_token
+file:~/.config/freecad-ai/oauth_token
 ```
 
 With a cron job like:
 
 ```bash
-*/30 * * * * your-refresh-script > ~/.config/FreeCAD/FreeCADAI/oauth_token
+*/30 * * * * your-refresh-script > ~/.config/freecad-ai/oauth_token
 ```
+
+(Use any path you control — `~/.config/freecad-ai/` is just a convention. Don't write into `<FreeCADAI dir>/` itself; on FreeCAD 1.1+ that path moves between version-scoped subdirs and the migration would shuffle your token alongside config files.)
 
 ### Notes
 

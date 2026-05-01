@@ -75,7 +75,7 @@ The filter is computed once at the start of `_continue_send()` and reused for th
 
 ## User tools and MCP tools
 
-The reranker operates on the `ToolRegistry`, which doesn't distinguish built-in tools from user tools (`.py` / `.FCMacro` in `~/.config/FreeCAD/FreeCADAI/tools/`) or MCP-server tools. **All registered tools are scored and filtered on the same footing.**
+The reranker operates on the `ToolRegistry`, which doesn't distinguish built-in tools from user tools (`.py` / `.FCMacro` in `<FreeCADAI dir>/tools/`) or MCP-server tools. **All registered tools are scored and filtered on the same footing.**
 
 This is intentional — any other choice would be worse:
 - "Always include user tools" defeats the point when someone registers 20 user tools

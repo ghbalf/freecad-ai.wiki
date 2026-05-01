@@ -238,13 +238,13 @@ The conversation loads with the full message history, including tool calls and r
 ### Where are conversations saved?
 
 ```
-~/.config/FreeCAD/FreeCADAI/conversations/
+<FreeCADAI dir>/conversations/
 ```
 
 Each conversation is a JSON file with timestamps. The latest session is also available at:
 
 ```
-~/.config/FreeCAD/FreeCADAI/logs/latest_session.json
+<FreeCADAI dir>/logs/latest_session.json
 ```
 
 ### Can I export a conversation?
@@ -262,7 +262,7 @@ Click the **Clear** button in the chat panel footer. This starts a fresh convers
 ### Where are skills stored?
 
 ```
-~/.config/FreeCAD/FreeCADAI/skills/<skill-name>/SKILL.md
+<FreeCADAI dir>/skills/<skill-name>/SKILL.md
 ```
 
 Each skill is a Markdown file that describes a multi-step pattern for the AI to follow. See [[Creating Skills]] for how to write your own.

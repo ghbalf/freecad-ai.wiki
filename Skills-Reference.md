@@ -404,7 +404,7 @@ The LLM proactively asks about things you might not think of:
 
 #### Step 3: Choose a Name
 
-Pick a short, hyphenated name (e.g., `mounting-bracket`). The skill will live at `~/.config/FreeCAD/FreeCADAI/skills/<name>/` and be invoked with `/<name>`.
+Pick a short, hyphenated name (e.g., `mounting-bracket`). The skill will live at `<FreeCADAI dir>/skills/<name>/` and be invoked with `/<name>`.
 
 #### Step 4: Write the Skill
 
