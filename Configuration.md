@@ -12,7 +12,7 @@ Open the settings dialog in any of these ways:
 - **Toolbar**: click the "AI Settings" button in the FreeCAD AI toolbar
 - **Chat panel footer**: click the gear icon at the bottom of the chat dock widget
 
-The dialog has sections for: LLM Provider, Model Parameters, Behavior, System Prompt, Tool Reranking, MCP Servers, User Tools, Skills, Hooks, and a Test Connection button.
+The dialog has sections for: LLM Provider, Model Parameters, Behavior, System Prompt, Tool Reranking, MCP Servers, Editor, User Tools, Skills, Hooks, and a Test Connection button.
 
 ![Settings dialog — Provider, Model Parameters](images/settings-dialog.png)
 
@@ -88,6 +88,22 @@ A list of configured Model Context Protocol servers. See [[MCP Integration]] for
 
 Each server in the list shows its status tags (e.g., `(deferred)`, `(disabled)`).
 
+### Editor Section
+
+Controls which editor opens when you click **Edit...** or **New...** on a hook or user-tool file.
+
+- **Use external editor** -- when checked, files open via the OS file association (xdg-open / Launch Services) so the Settings dialog can stay open. When unchecked (default), files open in FreeCAD's docked Python editor — which requires closing the Settings dialog first since the editor is an MDI sub-window of the FreeCAD main window and can't be reached while a modal dialog is up.
+
+The setting is read **live** from the checkbox at the moment you click Edit/New, so toggling it applies to the current action even if you later cancel the dialog (no Save required for this toggle to take effect for the current edit).
+
+When the FreeCAD-editor path is taken, clicking Edit/New first prompts:
+
+- **Save** -- persists pending Settings changes, closes the dialog, opens the file in the docked editor.
+- **Discard** -- discards pending Settings changes, closes the dialog, opens the file.
+- **Cancel** -- keeps the dialog open, no file is opened (and for **New**, no file is created — the prompt fires *before* the template is written, so cancelling leaves no debris).
+
+When the external-editor path is taken, no prompt fires — the Settings dialog stays open, the new file shows up in the list immediately, and the file opens in your OS-default `.py` handler.
+
 ### User Tools Section
 
 Register your own Python functions as LLM-callable tools. Files in `<FreeCADAI dir>/tools/` are automatically discovered and validated.
@@ -96,7 +112,9 @@ Register your own Python functions as LLM-callable tools. Files in `<FreeCADAI d
   - `✓` valid (green) -- tool loaded successfully
   - `⚠` warning (yellow) -- loaded with warnings (e.g., missing docstring)
   - `✗` error (red) -- validation failed (e.g., syntax error, no typed functions)
-- **Add...** -- opens a file picker to copy a `.py` or `.FCMacro` file into the tools directory.
+- **New...** -- prompts for a function name, writes a starter template (typed example function with a docstring — passes validation cleanly out of the box), and opens it in the configured editor. The function name is used for both the filename and the function inside it; it must be a valid Python identifier.
+- **Add...** -- opens a file picker to copy an existing `.py` or `.FCMacro` file into the tools directory.
+- **Edit...** -- opens the selected tool file in the configured editor (FreeCAD's docked Python editor, or your OS-default editor — see [Editor Section](#editor-section)).
 - **Remove** -- deletes the selected file from the tools directory.
 - **Reload** -- re-scans and re-validates all tool files.
 - **Also scan FreeCAD macro directory** -- when checked, also scans `~/.config/FreeCAD/Macro/` for compatible tool functions.
@@ -407,6 +425,7 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
   "user_tools_disabled": [],
   "scan_freecad_macros": false,
   "hooks_disabled": [],
+  "use_external_editor": false,
   "system_prompt_override": "",
   "vision_detected": null,
   "vision_override": null,
@@ -441,6 +460,7 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
 | `user_tools_disabled` | array of strings | `[]` | Filenames of user tool files to skip when loading (e.g., `["broken_tool.py"]`). |
 | `scan_freecad_macros` | boolean | `false` | Also scan FreeCAD's macro directory (`~/.config/FreeCAD/Macro/`) for compatible tool functions. |
 | `hooks_disabled` | array of strings | `[]` | Hook directory names to skip when loading (e.g., `["log-tool-calls"]`). |
+| `use_external_editor` | boolean | `false` | When `true`, the **Edit...** and **New...** buttons in Settings > Hooks and Settings > User Tools open files via the OS file association (xdg-open / Launch Services). When `false` (default), files open in FreeCAD's docked Python editor — which requires closing the Settings dialog first (Save / Discard / Cancel prompt) since the editor is an MDI sub-window of the main window. See [Editor Section](#editor-section). |
 | `system_prompt_override` | string | `""` | Custom system prompt text. When non-empty, replaces the default static instructions. Dynamic sections (document state, skills, AGENTS.md) are still appended. Empty = use default. |
 | `vision_detected` | boolean or null | `null` | Result of the vision probe. `null` = not tested, `true` = vision supported, `false` = vision not supported. Set automatically by Test Connection. |
 | `vision_override` | boolean or null | `null` | Manual override for vision support. When set, takes precedence over `vision_detected`. Set via the "Model supports vision" checkbox in Settings. |
@@ -727,10 +747,11 @@ Multiple hooks on the same event run in alphabetical order by directory name. If
 ### Managing Hooks
 
 In **Settings > Hooks**:
-- **Add** -- copy a `hook.py` file into a new hook directory
-- **Edit** -- open `hook.py` in your system editor
-- **Remove** -- delete the hook directory (built-in hooks can only be disabled)
-- **Reload** -- re-scan and reload all hooks without restarting FreeCAD
+- **New...** -- prompts for a hook name, creates a new directory under `<FreeCADAI dir>/hooks/`, writes a starter `hook.py` template containing one stub handler per supported event (registry-sourced from `VALID_EVENTS`), and opens it in the configured editor. Delete the handlers you don't need.
+- **Add...** -- copy an existing `hook.py` file into a new hook directory.
+- **Edit...** -- open the selected hook's `hook.py` in the configured editor (FreeCAD's docked Python editor, or your OS-default editor — see [Editor Section](#editor-section)).
+- **Remove** -- delete the hook directory (built-in hooks can only be disabled).
+- **Reload** -- re-scan and reload all hooks without restarting FreeCAD.
 
 Disable a hook by adding its name to `hooks_disabled` in `config.json`, or by unchecking it in Settings.
 

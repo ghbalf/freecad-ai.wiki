@@ -6,7 +6,11 @@ User extension tools let you register your own Python functions as tools that th
 
 ## Quick Start
 
-1. Create a `.py` file in `<FreeCADAI dir>/tools/`:
+The fastest path is **Settings > User Tools > New...** — it prompts for a function name, writes a typed-example template that already passes validation, and opens it in your configured editor (FreeCAD's docked Python editor by default, or your OS-default editor if you've ticked "Use external editor" in Settings > Editor).
+
+If you'd rather drop in an existing file, place a `.py` file directly in `<FreeCADAI dir>/tools/` and click **Reload**, or use **Settings > User Tools > Add...** to copy a file in.
+
+A typical hand-written tool:
 
 ```python
 import math
@@ -40,9 +44,7 @@ def bolt_circle(diameter: float, count: int = 8, bolt_size: float = 6.5) -> str:
     return f"Created {count} x {bolt_size}mm bolt holes on {diameter}mm PCD"
 ```
 
-2. Restart FreeCAD (or click **Reload** in Settings > User Tools).
-3. In Act mode, ask the LLM to use it: *"create a bolt circle with 150mm diameter and 6 holes"*
-4. The LLM calls `user_bolt_circle` with the extracted parameters.
+After saving, click **Reload** in Settings > User Tools (no restart needed). In Act mode, ask the LLM to use it: *"create a bolt circle with 150mm diameter and 6 holes"* — it calls `user_bolt_circle` with the extracted parameters.
 
 ---
 
@@ -137,7 +139,9 @@ Check validation results in Settings > User Tools. Each file shows its status wi
 
 Open Settings > User Tools to:
 
+- **New...** -- prompt for a function name, write a typed-example starter template, and open it in the configured editor.
 - **Add...** -- pick a `.py` or `.FCMacro` file to copy into the tools directory.
+- **Edit...** -- open the selected file in the configured editor (see Settings > Editor to choose between FreeCAD's docked Python editor and your OS-default editor).
 - **Remove** -- delete the selected file.
 - **Reload** -- re-scan and re-validate all files (useful after editing a tool file externally).
 - **Scan FreeCAD macros** -- also discover compatible functions from FreeCAD's built-in macro directory.
