@@ -14,11 +14,11 @@ Open the settings dialog in any of these ways:
 
 The dialog has sections for: LLM Provider, Model Parameters, Behavior, System Prompt, Tool Reranking, MCP Servers, Editor, User Tools, Skills, Hooks, and a Test Connection button.
 
-![Settings dialog — Provider, Model Parameters](images/settings-dialog.png)
+![Settings dialog — LLM Provider, Model Parameters, System Prompt](images/settings-dialog.png)
 
-![Settings dialog — Behavior, System Prompt, Tool Reranking](images/settings-dialog-2.png)
+![Settings dialog — Behavior, Tool Reranking, MCP Servers](images/settings-dialog-2.png)
 
-![Settings dialog — MCP Servers, User Tools, Skills, Hooks, Test Connection](images/settings-dialog-3.png)
+![Settings dialog — Editor, User Tools, Skills, Hooks, Test Connection](images/settings-dialog-3.png)
 
 ### LLM Provider Section
 
