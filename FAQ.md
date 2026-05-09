@@ -31,6 +31,14 @@ Common questions and solutions for FreeCAD AI, organized by category.
 - Then check View > Panels > "FreeCAD AI"
 - If the panel is listed but invisible, it may be docked in a collapsed area. Try dragging the dock splitter.
 
+### Chat panel paints dark even though FreeCAD is in light mode
+
+Fixed in **v0.14.2-alpha**. Update if you see this on an older release.
+
+The cause: the chat widget detects light vs. dark by the FreeCAD `Theme` preference (e.g. "FreeCAD Light", "FreeCAD Dark", "OpenLight", "OpenDark"). On older versions, it instead probed `QTreeView.palette().color(Base)` first. FreeCAD 1.1+ applies themes via QSS stylesheets, which override the visual appearance but do **not** update Qt's `QPalette` on Linux when the host Qt theme is dark — so the workbench painted light overall but the chat input, MCP status banner, and message view came out dark.
+
+If you are on a custom theme whose name does not contain "light", "dark", "classic", or "default", the detector falls back to the palette probe, and the same Linux-Qt-host quirk can still misclassify. Workaround: pick one of the named FreeCAD preference packs (Tools > Customize > Style).
+
 ### "No active document" errors
 
 FreeCAD AI requires an open document to operate. Create one with **File > New** before chatting.

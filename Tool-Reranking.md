@@ -23,6 +23,14 @@ When enabled, the Report View will print a line per user turn showing which meth
 
 This is the easiest way to verify the feature is working and to tune `Top N` / pinned tools to your workflow.
 
+### Provider-supplied defaults
+
+Some providers ship a recommended reranker default that the Settings dialog applies automatically on provider switch — but **only** when the reranker UI is still at its factory state (off + `top_n=15`). An explicit user choice (including "off") is never overwritten.
+
+- **GitHub Models** — `method=keyword, top_n=8`. GitHub enforces a small per-request input cap independent of the model's native context window, and the full ~50-tool schema list overshoots that cap before the user types. The keyword reranker trims the list to a safe size with no extra latency or token cost. Added in v0.14.1-alpha (see issue [#10](https://github.com/ghbalf/freecad-ai/issues/10)).
+
+Other providers (Anthropic, OpenAI direct, Ollama, etc.) don't ship a default — their per-request budgets are generous enough that reranking is genuinely workload-dependent and shouldn't be silently turned on.
+
 ## Choosing a method
 
 | Method | Latency | Cost | Filter quality |

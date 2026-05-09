@@ -216,7 +216,7 @@ The Addon Manager workflow assumes every workbench has an Edit → Preferences e
 | SambaNova | Yes | `Meta-Llama-3.3-70B-Instruct` | Yes | Fast inference |
 | MiniMax | Yes | `MiniMax-M1` | Yes | MiniMax models |
 | Llama | Yes | `Llama-4-Maverick-17B-128E-Instruct` | Yes | Meta's official Llama API |
-| GitHub | Yes (PAT) | `gpt-4o` | Yes | GitHub Models marketplace |
+| GitHub | Yes (PAT) | `gpt-4o` | Yes | GitHub Models marketplace. Ships a recommended **keyword reranker default** — see below. |
 | HuggingFace | Yes (`hf_...`) | `Qwen/Qwen2.5-72B-Instruct` | Yes | Serverless inference API |
 | Zhipu | Yes | `glm-5` | Yes | GLM models (international endpoint at z.ai) |
 | Custom | Varies | (none) | No* | Any OpenAI-compatible endpoint |
@@ -225,6 +225,7 @@ The Addon Manager workflow assumes every workbench has an Edit → Preferences e
 
 **Provider-specific defaults:**
 - **Moonshot (Kimi-K2.5)**: Ships with recommended defaults (`temperature=0.6, top_p=0.95, n=1`). These are loaded when selecting Moonshot and can be edited in the Model Parameters table.
+- **GitHub Models**: Ships with a recommended **keyword reranker default** (`method=keyword, top_n=8`). Applied on provider switch only when the [[Tool Reranking]] UI is still at its factory defaults (off + top_n=15) — an explicit user choice (including "off") is never overwritten. The reason: GitHub Models enforces a small per-request input cap independent of the underlying model's native context window. With ~50 built-in tool schemas attached, a fresh Act-mode turn overshoots that cap before the user types anything; the keyword reranker trims the tool list down to a safe size. See [[Tool Reranking]] for tuning. Added in v0.14.1-alpha (issue [#10](https://github.com/ghbalf/freecad-ai/issues/10)).
 
 ### Ollama (Local)
 
