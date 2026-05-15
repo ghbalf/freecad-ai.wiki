@@ -96,6 +96,19 @@ The first request after launching Ollama or switching models can take several mi
 
 For Anthropic/OpenAI, timeouts are rare but can occur during high load. Simply retry the request.
 
+### Custom LLM provider reverts to Anthropic after FreeCAD restart
+
+Fixed in **v0.14.3-alpha**. Update if you see this on an older release.
+
+Symptom: after configuring the **Custom** provider with a working gateway URL and model, restarting FreeCAD shows the provider selector set to "Anthropic" — but the Base URL and Model fields still hold the custom values. Switching the dropdown back to "Custom" then wipes those fields.
+
+The cause: the workbench mirrors a subset of LLM settings into FreeCAD's `ParamGet` store so that **Edit → Preferences** stays in sync with the main Settings dialog. The Preferences dropdown only lists 11 providers (`anthropic`, `openai`, `ollama`, `gemini`, `openrouter`, `moonshot`, `deepseek`, `qwen`, `groq`, `mistral`, `together`), so providers like **Custom**, **GitHub**, **HuggingFace**, and **Zhipu** have no representable index. Two stacked bugs interacted:
+
+1. **Stale ProviderIndex.** Saving a non-Preferences provider left the previous `ProviderIndex` value in the param store. On next load, that stale index shadowed the JSON's correct `provider.name` — flipping the selector back to whatever was last set via the Preferences page (typically Anthropic, the first entry).
+2. **Switch-to-Custom wiped fields.** The "Custom" preset ships with empty `base_url` and `default_model` strings, and the Settings dialog applied them unconditionally on every provider switch. Switching the dropdown *to* Custom called `setText("")` on the URL and Model fields, erasing whatever you'd typed.
+
+After upgrading: your configuration is restored from the JSON on next load (no manual re-entry needed unless the bug already corrupted the JSON via a Save). Reported by [@xtc0r in issue #12](https://github.com/ghbalf/freecad-ai/issues/12).
+
 ### Model not found (404)
 
 The model name in your settings does not match what the provider offers.

@@ -319,6 +319,8 @@ Use this for self-hosted models (vLLM, text-generation-inference, LM Studio, etc
 
 Note: tool calling is disabled for custom providers by default. The assistant will fall back to generating Python code directly instead of using structured tool calls.
 
+> **On v0.14.2-alpha and earlier**, the Custom provider's selector reverted to Anthropic on FreeCAD restart while the URL/Model fields kept their custom values, and switching the dropdown back to Custom then wiped those fields. Fixed in **v0.14.3-alpha** — see [FAQ entry](FAQ#custom-llm-provider-reverts-to-anthropic-after-freecad-restart) and [issue #12](https://github.com/ghbalf/freecad-ai/issues/12).
+
 ---
 
 ## Config File Reference
