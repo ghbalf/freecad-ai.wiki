@@ -1,6 +1,6 @@
 # Tool Reference
 
-Complete reference for all 50 built-in tools available in the FreeCAD AI Workbench. These tools are used by the LLM in **Act mode** (with tool calling enabled) to perform FreeCAD operations safely, with each call wrapped in an undo transaction.
+Complete reference for all 51 built-in tools available in the FreeCAD AI Workbench. These tools are used by the LLM in **Act mode** (with tool calling enabled) to perform FreeCAD operations safely, with each call wrapped in an undo transaction.
 
 Tools are organized into six categories:
 - [Modeling Tools](#modeling-tools) -- create and modify 3D geometry
@@ -1416,6 +1416,41 @@ Run arbitrary Python code in FreeCAD's Python interpreter. This is the fallback 
 - Errors (exceptions) are caught and returned as the error field.
 - This tool is **not** wrapped in an undo transaction by default. The code itself should manage undo if needed.
 - Use this tool as a last resort when no structured tool covers the operation.
+
+---
+
+### run_macro
+
+Run an existing FreeCAD macro file and return its console output (`stdout`/`stderr`). Use this when the user already has a macro on disk -- for example, an AI-authored test harness whose results you want to read directly. For inline code you are writing yourself, use [`execute_code`](#execute_code) instead.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `macro` | string | **Yes** | -- | Macro name (normal mode) or file path (Dangerous mode only). |
+
+**Resolution:**
+
+- **Normal mode (default):** `macro` must be a bare **name** with no path separators or `..`. Looked up (in order) as `<name>`, `<name>.FCMacro`, then `<name>.py` inside FreeCAD's macro directory (`App.getUserMacroDir(True)`) and the FreeCAD AI user-tools directory. File paths are **refused** unless the user has enabled [[Dangerous Mode]].
+- **Dangerous mode:** `macro` may be a name or any absolute / relative file path, anywhere the user account can read.
+
+**Example -- run a macro called `TestHarness`:**
+```json
+{
+  "macro": "TestHarness"
+}
+```
+
+**Example -- run a specific file (requires Dangerous mode):**
+```json
+{
+  "macro": "/home/alice/macros/TestHarness.FCMacro"
+}
+```
+
+**Notes:**
+- Runs through the same execution pipeline as `execute_code`: in normal mode it goes through static validation, the headless sandbox pre-check, and the SIGALRM timeout; in Dangerous mode those are bypassed but the undo transaction still wraps the run.
+- The captured `stdout` is returned as the tool result, so the LLM can read the macro's log directly without copy/paste from the Report View.
+- Returns a clean error rather than crashing on a non-UTF-8 file, an embedded null byte in the name, or a symlink that resolves outside the allowed dirs.
+- See [[Dangerous Mode]] for the full risk explanation when running arbitrary file paths.
 
 ---
 

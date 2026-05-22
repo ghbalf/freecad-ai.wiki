@@ -62,6 +62,7 @@ Providers can ship recommended defaults (e.g., Moonshot ships with `temperature=
 |-------|-------------|---------|
 | **Model supports tool calling** | When checked, the assistant uses structured tool calls in Act mode. When unchecked, falls back to generating Python code directly. Uncheck this for models that don't support OpenAI-style function calling. | On |
 | **Auto-execute code in Act mode** | When checked, the assistant executes tool calls immediately without asking for confirmation. When unchecked, each tool call shows a confirmation dialog. | Off |
+| **Max tool-loop turns (0 = endless)** | Upper bound on how many tool-call iterations the agent may run per user message. `0` disables the bound entirely -- the only brake is then the **Stop** button. Use a small number to cap token spend, `0` to let agentic test loops run until they're done. | 30 |
 | **Thinking** | Controls LLM reasoning chains. See the Thinking Mode section below. | Off |
 | **Strip thinking from conversation history** | Tristate checkbox that controls whether thinking/reasoning content is removed from previous turns before sending to the API. See Strip Thinking History below. | Auto-detect |
 | **Viewport capture** | Automatically attach viewport screenshots to chat messages. `Off` = disabled, `Every Message` = always, `After Changes` = only when tools modify the document. | Off |
