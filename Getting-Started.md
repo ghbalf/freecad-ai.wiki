@@ -255,10 +255,10 @@ The skill is automatically discovered and available via `/my-skill` in the chat.
 
 - **Enter** sends the message.
 - **Shift+Enter** inserts a newline (for multi-line messages).
-- **Up arrow** (when input is empty) recalls the previous message.
+- **Up arrow** (when the caret is at the very top of the input) walks back through your prior messages in the current conversation, shell-style. **Down arrow** (when the caret is at the very end) walks forward; past the newest entry it restores whatever draft you'd typed before starting to navigate. Off-edge Up/Down keep their normal cursor-movement behavior so multi-line editing still works. History resets to the current conversation when you switch via **Load** or **New**.
 - The **mode dropdown** (Plan/Act) switches execution modes.
 - The **gear icon** opens the settings dialog.
-- The **stop button** (appears during generation) cancels the current LLM request.
+- The **Send button doubles as Stop** while the AI is working — clicking it interrupts the agentic loop. This is the only brake when **Settings → Max tool-loop turns** is set to `0` (endless).
 - The **Capture button** cycles viewport screenshot mode. Click repeatedly to switch between three states:
   - **Off** (default styling) -- no automatic screenshots.
   - **Every message** (blue text) -- attaches a viewport screenshot to every chat message you send.
