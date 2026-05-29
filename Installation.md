@@ -4,7 +4,7 @@
 
 | Requirement | Details |
 |-------------|---------|
-| FreeCAD | 1.0 or later (tested with 1.0.2) |
+| FreeCAD | 1.0 or later (tested with 1.1.1) |
 | Python | 3.11+ (bundled with FreeCAD AppImage) |
 | LLM provider | Local Ollama **or** a cloud API key (Anthropic, OpenAI, Gemini, OpenRouter) |
 | External dependencies | **None** -- the workbench uses only Python stdlib |
