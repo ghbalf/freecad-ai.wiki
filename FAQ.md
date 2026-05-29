@@ -121,7 +121,7 @@ ollama list
 
 Model names are case-sensitive and include the tag, e.g. `qwen3:32b` not `Qwen3`.
 
-**For Anthropic**, current model names include: `claude-sonnet-4-20250514`, `claude-opus-4-20250514`.
+**For Anthropic**, current model names include: `claude-sonnet-4-6`, `claude-opus-4-8`.
 
 **For OpenAI**, check model names at [platform.openai.com/docs/models](https://platform.openai.com/docs/models).
 

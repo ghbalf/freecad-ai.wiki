@@ -201,10 +201,10 @@ The Addon Manager workflow assumes every workbench has an Edit → Preferences e
 | Provider | API Key Required | Default Model | Tool Calling | Notes |
 |----------|-----------------|---------------|:---:|-------|
 | Ollama | No | `llama3` | Yes | Local, free, no data leaves your machine |
-| Anthropic | Yes | `claude-sonnet-4-20250514` | Yes | Best tool calling quality. Native API format. |
+| Anthropic | Yes | `claude-sonnet-4-6` | Yes | Best tool calling quality. Native API format. |
 | OpenAI | Yes | `gpt-4o` | Yes | Wide model selection |
 | Gemini | Yes | `gemini-2.0-flash` | Yes | Google AI, generous free tier |
-| OpenRouter | Yes | `anthropic/claude-sonnet-4-20250514` | Yes | Multi-provider gateway, pay-per-token |
+| OpenRouter | Yes | `anthropic/claude-sonnet-4-6` | Yes | Multi-provider gateway, pay-per-token |
 | Moonshot | Yes | `kimi-k2.5` | Yes | Kimi models. Default params pre-configured. |
 | DeepSeek | Yes | `deepseek-chat` | Yes | DeepSeek-V3 |
 | Qwen | Yes | `qwen-plus` | Yes | Alibaba DashScope (international endpoint) |
@@ -258,12 +258,12 @@ No API key needed. Install Ollama and pull a model (see [[Installation#Ollama Se
    - **Provider**: Anthropic
    - **API Key**: paste your key (starts with `sk-ant-`)
    - **Base URL**: `https://api.anthropic.com` (default)
-   - **Model**: `claude-sonnet-4-20250514` (default, recommended)
+   - **Model**: `claude-sonnet-4-6` (default, recommended)
 4. Click **Test Connection**, then **Save**.
 
 Anthropic uses its own native API format (not OpenAI-compatible). The workbench handles this automatically.
 
-**Available models:** `claude-sonnet-4-20250514`, `claude-haiku-3-20250414`, `claude-opus-4-20250514`
+**Available models:** `claude-sonnet-4-6`, `claude-opus-4-8`, `claude-haiku-4-5-20251001`
 
 ### OpenAI
 
@@ -303,7 +303,7 @@ Gemini uses an OpenAI-compatible endpoint provided by Google, so no special hand
    - **Provider**: OpenRouter
    - **API Key**: paste your key
    - **Base URL**: `https://openrouter.ai/api/v1` (default)
-   - **Model**: `anthropic/claude-sonnet-4-20250514` (default) or any model from the OpenRouter catalog
+   - **Model**: `anthropic/claude-sonnet-4-6` (default) or any model from the OpenRouter catalog
 4. Click **Test Connection**, then **Save**.
 
 Model names on OpenRouter use the `provider/model` format. Browse the [model list](https://openrouter.ai/models) to find alternatives.
@@ -408,7 +408,7 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
     "name": "anthropic",
     "api_key": "sk-ant-...",
     "base_url": "https://api.anthropic.com",
-    "model": "claude-sonnet-4-20250514"
+    "model": "claude-sonnet-4-6"
   },
   "mode": "plan",
   "max_tokens": 4096,
@@ -447,7 +447,7 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
 | `provider.name` | string | `"anthropic"` | Provider identifier. One of: `anthropic`, `openai`, `ollama`, `gemini`, `openrouter`, `moonshot`, `deepseek`, `qwen`, `groq`, `mistral`, `together`, `fireworks`, `xai`, `cohere`, `sambanova`, `minimax`, `llama`, `github`, `huggingface`, `zhipu`, `custom`. |
 | `provider.api_key` | string | `""` | API key for the provider. Supports `file:` and `cmd:` prefixes for dynamic tokens (see [Dynamic API Keys](#dynamic-api-keys)). Leave empty for Ollama. |
 | `provider.base_url` | string | `"https://api.anthropic.com"` | API endpoint URL. Auto-filled from provider presets. |
-| `provider.model` | string | `"claude-sonnet-4-20250514"` | Model name to use for completions. |
+| `provider.model` | string | `"claude-sonnet-4-6"` | Model name to use for completions. |
 | `mode` | string | `"plan"` | Operating mode. `"plan"` shows generated code for review before execution. `"act"` executes tool calls directly (with optional confirmation dialog). |
 | `max_tokens` | integer | `4096` | Maximum output tokens per LLM response. Does not affect context window size. Range: 256--262,144. |
 | `context_window` | integer | `20000` | Context window size in tokens. Conversation is automatically compacted when it exceeds this limit. Set to model's limit or lower to control costs. Range: 4,000--1,000,000. |
@@ -606,7 +606,7 @@ Adjust the args for your vision provider. Examples:
 # OpenAI (default model: gpt-4o)
 dist/index.js --provider openai --openai-api-key sk-...
 
-# Anthropic (default model: claude-sonnet-4-latest)
+# Anthropic (default model: claude-sonnet-4-6)
 dist/index.js --provider anthropic --anthropic-api-key sk-ant-...
 
 # Google Gemini (default model: gemini-2.0-flash)

@@ -43,11 +43,15 @@ Until the "Addon - Addition" issue is opened and merged on [FreeCAD/FreeCAD-addo
 
 ### Mod Directory Locations by Platform
 
-| Platform | Path |
-|----------|------|
-| Linux | `~/.local/share/FreeCAD/Mod/` |
-| macOS | `~/Library/Application Support/FreeCAD/Mod/` |
-| Windows | `%APPDATA%\FreeCAD\Mod\` |
+**FreeCAD 1.1+ uses version-scoped user directories** — the `Mod` folder moved under a per-version subfolder so different FreeCAD installs don't share addons. Use the versioned path for the release you're running:
+
+| Platform | FreeCAD 1.1+ (recommended) | Legacy (1.0.x) |
+|----------|----------------------------|----------------|
+| Linux | `~/.local/share/FreeCAD/v1.1/Mod/` | `~/.local/share/FreeCAD/Mod/` |
+| macOS | `~/Library/Application Support/FreeCAD/v1.1/Mod/` | `~/Library/Application Support/FreeCAD/Mod/` |
+| Windows | `%APPDATA%\FreeCAD\v1.1\Mod\` | `%APPDATA%\FreeCAD\Mod\` |
+
+The version segment tracks your FreeCAD release (`v1.1`, `v1.2`, …). The symlink/copy commands above use the legacy unversioned path, which many 1.1 builds still load for backward compatibility — but if the workbench doesn't appear after a restart, redo the install into the **versioned** `Mod/` for your FreeCAD release.
 
 FreeCAD also checks `<install-dir>/share/freecad/Mod/` (the system Mod directory), but the user Mod directory above is the recommended location.
 
@@ -86,6 +90,7 @@ If the workbench appears but the chat panel does not open automatically, go to *
    ```
    The output should show an arrow pointing to your cloned repository.
 4. **Check FreeCAD version** -- the workbench requires FreeCAD 1.0+. Older versions may fail silently.
+5. **Check for version-scoped Mod dirs (FreeCAD 1.1+)** -- if you symlinked into the legacy `~/.local/share/FreeCAD/Mod/` but FreeCAD 1.1+ is scanning `~/.local/share/FreeCAD/v1.1/Mod/`, the workbench is "installed but doesn't appear". Move or re-create the symlink under the versioned `Mod/` for your release (see the platform table above).
 
 ### "No module named freecad_ai" error
 

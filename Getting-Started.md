@@ -17,7 +17,7 @@ A walkthrough for first-time users of the FreeCAD AI Workbench. This guide assum
 4. **Configure your provider** by clicking the gear icon at the bottom of the chat panel. You need to set at least:
    - **Provider**: Choose between Anthropic, OpenAI, Ollama (local), or OpenRouter.
    - **API Key**: Required for cloud providers (not needed for Ollama).
-   - **Model**: Select or type a model name (e.g., `claude-sonnet-4-20250514`, `gpt-4o`, `qwen3:32b`).
+   - **Model**: Select or type a model name (e.g., `claude-sonnet-4-6`, `gpt-4o`, `qwen3:32b`).
 
 Once configured, you can start typing in the chat input and press Enter to send a message.
 
