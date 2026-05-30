@@ -357,7 +357,7 @@ Sweep a profile sketch along a spine path to create a pipe, tube, or complex swe
 
 ![Boolean fuse of two overlapping boxes](https://raw.githubusercontent.com/wiki/ghbalf/freecad-ai/images/boolean-fuse.png)
 
-Perform a boolean operation (fuse, cut, or common/intersection) between two Part objects. Uses Part::Fuse, Part::Cut, or Part::Common.
+Perform a boolean operation (fuse, cut, or common/intersection) between two objects. When both objects are PartDesign Bodies, it uses a parametric `PartDesign::Boolean` appended inside the first Body — the Body stays top-level in the tree with its full editable feature history. For plain Part objects it uses `Part::Fuse`, `Part::Cut`, or `Part::Common`.
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
@@ -377,9 +377,10 @@ Perform a boolean operation (fuse, cut, or common/intersection) between two Part
 ```
 
 **Notes:**
-- Boolean operations work with Part objects (primitives, Part features). They do not work directly with PartDesign bodies.
+- **Between two PartDesign Bodies** (since v0.15.2): a parametric `PartDesign::Boolean` is appended inside the base Body, so the Body remains a top-level, editable object and its sketches/features stay in the tree. Earlier versions used a `Part::Cut`/`Fuse`/`Common`, which claimed the operands as tree children and made the base Body's history appear collapsed and uneditable.
+- **To drill a hole or cut a feature into a single existing solid**, prefer `create_primitive` with `operation="subtractive"` (pass `body_name`) or `pocket_sketch` — this appends the feature inside the Body and keeps the model fully parametric, rather than introducing a separate boolean.
 - For `cut`: `object1` is the base (kept), `object2` is the tool (subtracted).
-- The underlying Part objects use `.Base` and `.Tool` properties (not `.Shape1`/`.Shape2`).
+- For plain Part objects, the result uses `.Base` and `.Tool` properties (not `.Shape1`/`.Shape2`).
 - The original objects remain in the document but are typically hidden.
 
 ---
