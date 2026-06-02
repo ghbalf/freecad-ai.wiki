@@ -168,6 +168,24 @@ Each constraint object has a `type` field plus constraint-specific parameters:
 
 ---
 
+### create_datum_plane
+
+Create a parametric datum plane offset (parallel) from an origin plane, a planar face, or an existing plane — usable as a mid-plane or an offset sketch plane.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `plane` | string | No | `"XY"` | Origin-plane reference: `XY`, `XZ`, or `YZ`. Used when no `support` is given; requires `body_name`. |
+| `support` | string | No | `""` | Object to offset from: a solid (used with `face`) or an existing plane object referenced by name. Overrides `plane`. |
+| `face` | string | No | `""` | Planar sub-element of `support`, e.g. `Face6` (find names with `list_faces`). Requires `support`. |
+| `offset` | number | No | `0.0` | Parallel offset along the reference normal in mm (may be negative). |
+| `body_name` | string | No | `""` | Body to create the plane in. Required when using an origin-plane reference. |
+| `label` | string | No | `""` | Display label for the datum plane. |
+
+**Notes:**
+- Produces a `PartDesign::Plane` — inside a Body when the reference is in one, otherwise standalone. Pass the result name to `create_sketch(support=...)` to sketch on it. Offset is along the reference normal (parallel planes only — no tilt).
+
+---
+
 ### edit_sketch
 
 Modify an existing sketch: add or remove geometry and constraints in a single call. Supports full replacement via `clear_all` for reliable resize/move/replace operations.
