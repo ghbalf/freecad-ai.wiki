@@ -211,7 +211,7 @@ Three mutually exclusive modes — supply inputs for exactly one:
 **Notes:**
 - Produces a `PartDesign::Line` — inside the relevant Body when one is involved, otherwise standalone. Pass the result name to `revolve_sketch` as a custom axis or use it as a mirror/polar-pattern reference.
 - The `edge` must be straight; passing a curved edge (e.g. a cylinder side) returns an error.
-- No offset parameter — to place a parallel or duplicate datum line, use `transform_object` on the result (piece #4 of the datum/transform suite).
+- No offset parameter — to create a parallel datum line, use `duplicate_object` on the result with a translate offset.
 
 ---
 
@@ -437,7 +437,7 @@ Perform a boolean operation (fuse, cut, or common/intersection) between two obje
 
 ### transform_object
 
-Move and/or rotate an object by setting its Placement. This replaces the entire Placement (it does not add to the existing placement).
+Move and/or rotate an object. By default (`relative=true`) the change is applied **relative to the current placement** — translation adds to the existing position, rotation spins the object in place, and `0` means no change. Set `relative=false` for an **absolute** placement overwrite (omitted values reset to 0). Does not copy — use `duplicate_object` to make a copy.
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
@@ -449,8 +449,9 @@ Move and/or rotate an object by setting its Placement. This replaces the entire 
 | `rotate_axis_y` | number | No | `0.0` | Rotation axis Y component |
 | `rotate_axis_z` | number | No | `1.0` | Rotation axis Z component |
 | `rotate_angle` | number | No | `0.0` | Rotation angle in degrees |
+| `relative` | boolean | No | `true` | Relative mode (default): composes onto current placement. `false` = absolute overwrite. |
 
-**Example -- Position a lid:**
+**Example -- Position a lid (relative, translates from wherever it is):**
 ```json
 {
   "object_name": "EnclosureLid",
@@ -458,7 +459,7 @@ Move and/or rotate an object by setting its Placement. This replaces the entire 
 }
 ```
 
-**Example -- Rotate 45 degrees around Z:**
+**Example -- Rotate 45 degrees around Z without disturbing the current position:**
 ```json
 {
   "object_name": "Part",
@@ -467,10 +468,64 @@ Move and/or rotate an object by setting its Placement. This replaces the entire 
 }
 ```
 
+**Example -- Absolute overwrite (place at a fixed position, reset rotation):**
+```json
+{
+  "object_name": "Part",
+  "translate_x": 50,
+  "relative": false
+}
+```
+
 **Notes:**
-- This tool **replaces** the object's Placement entirely. If the object already has a placement, it will be overwritten.
+- In relative mode (default), only the delta you supply is applied. Rotating does **not** reset the position; translating does **not** reset the rotation.
+- In absolute mode (`relative=false`) the full Placement is overwritten. Omitted translate/rotate values default to 0, so `relative=false` with only a rotation resets the position to the origin.
 - The rotation axis vector does not need to be normalized; FreeCAD normalizes it internally.
 - Default rotation axis is Z (0, 0, 1). Change the axis components for rotations around other axes.
+- To make an independent copy at an offset, use `duplicate_object` instead.
+
+---
+
+### duplicate_object
+
+Duplicate an object as an **independent, editable copy that preserves its parametric history** (the whole feature tree — e.g. a Body with its sketches and pads). The original is left unchanged. Optional translate/rotate parameters offset the copy relative to the original; all offsets default to 0 (copy lands on top of the original).
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `object_name` | string | **Yes** | -- | Internal name of the object to duplicate |
+| `translate_x` | number | No | `0.0` | X offset of the copy in mm |
+| `translate_y` | number | No | `0.0` | Y offset of the copy in mm |
+| `translate_z` | number | No | `0.0` | Z offset of the copy in mm |
+| `rotate_axis_x` | number | No | `0.0` | Rotation axis X component for the copy |
+| `rotate_axis_y` | number | No | `0.0` | Rotation axis Y component for the copy |
+| `rotate_axis_z` | number | No | `1.0` | Rotation axis Z component for the copy |
+| `rotate_angle` | number | No | `0.0` | Rotation angle for the copy in degrees |
+| `label` | string | No | `""` | Label for the copy (defaults to `<original>_Copy`) |
+
+**Example -- Duplicate a datum line offset 10 mm to make a parallel line:**
+```json
+{
+  "object_name": "DatumLine",
+  "translate_x": 10,
+  "label": "DatumLine_Parallel"
+}
+```
+
+**Example -- Duplicate a Body (copies the full sketch+pad feature tree):**
+```json
+{
+  "object_name": "Body",
+  "translate_x": 60,
+  "label": "BodyCopy"
+}
+```
+
+**Notes:**
+- To duplicate a solid, pass its **Body** (not the Pad or individual features). The entire feature tree is copied.
+- The copy is independent — editing the original does not affect the copy and vice versa.
+- The translate/rotate offset is applied relative to the original's current placement (same convention as `transform_object` relative mode).
+- If the object's placement is **attachment-driven** (e.g. a datum attached to an edge), the offset won't stick because FreeCAD recomputes the placement from the attachment. Duplicate a fixed-placement object (such as a two-point datum line) for a reliable parallel copy.
+- `label` defaults to `<original label>_Copy` when left empty.
 
 ---
 
