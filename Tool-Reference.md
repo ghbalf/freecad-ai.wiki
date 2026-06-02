@@ -186,6 +186,35 @@ Create a parametric datum plane offset (parallel) from an origin plane, a planar
 
 ---
 
+### create_datum_line
+
+Create a parametric datum line (axis) usable as a `revolve_sketch` rotation axis or a mirror/polar-pattern reference.
+
+Three mutually exclusive modes — supply inputs for exactly one:
+
+| Mode | Inputs required |
+|------|----------------|
+| Two points | `point1` and `point2` (fixed datum through two 3-D points) |
+| Straight edge | `support` + `edge` (attaches parametrically to a straight edge of an object) |
+| Origin axis | `axis` + `body_name` (references a Body's X, Y, or Z origin axis) |
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `point1` | array(number) | No | `[]` | First 3-D point `[x, y, z]` for two-points mode. |
+| `point2` | array(number) | No | `[]` | Second 3-D point `[x, y, z]` for two-points mode. |
+| `support` | string | No | `""` | Object whose edge to attach to (edge mode). |
+| `edge` | string | No | `""` | Straight sub-element of `support`, e.g. `Edge3` (find names with `list_edges`). Requires `support`. |
+| `axis` | string | No | `""` | Origin axis to reference: `X`, `Y`, or `Z`. Requires `body_name`. |
+| `body_name` | string | No | `""` | Body to create the line in. Required for origin-axis mode; optional for two-points mode (places the fixed datum inside the Body); ignored with a warning for edge mode (container is determined by the edge's owning Body). |
+| `label` | string | No | `""` | Display label for the datum line. Defaults to `DatumLine`. |
+
+**Notes:**
+- Produces a `PartDesign::Line` — inside the relevant Body when one is involved, otherwise standalone. Pass the result name to `revolve_sketch` as a custom axis or use it as a mirror/polar-pattern reference.
+- The `edge` must be straight; passing a curved edge (e.g. a cylinder side) returns an error.
+- No offset parameter — to place a parallel or duplicate datum line, use `transform_object` on the result (piece #4 of the datum/transform suite).
+
+---
+
 ### edit_sketch
 
 Modify an existing sketch: add or remove geometry and constraints in a single call. Supports full replacement via `clear_all` for reliable resize/move/replace operations.
