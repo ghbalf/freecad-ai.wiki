@@ -94,6 +94,8 @@ Create a 2D sketch with geometry (lines, circles, arcs, rectangles) and constrai
 | `constraints` | array | No | `[]` | List of Sketcher constraints (see below) |
 | `label` | string | No | `"Sketch"` | Display label for the sketch |
 | `offset` | number | No | `0.0` | Offset along the plane normal in mm (e.g., `offset=40` on XY places the sketch at z=40) |
+| `support` | string | No | `""` | Object to attach the sketch to: a solid (used with `face`) or a datum/origin plane object referenced by name. Overrides `plane`. If omitted and a planar face/plane is selected in the viewport, that selection is used. |
+| `face` | string | No | `""` | Planar sub-element of `support` to sketch on, e.g. `Face6` (find names with `list_faces`). Requires `support`. The face must be planar. |
 
 #### Geometry Types
 
@@ -162,6 +164,7 @@ Each constraint object has a `type` field plus constraint-specific parameters:
 - Constraints with no `first` index are silently skipped to prevent segfaults.
 - Rectangles and circles auto-generate all necessary constraints (Coincident, Horizontal, Vertical, DistanceX, DistanceY, Radius). Do not add redundant dimensional constraints for these geometry types.
 - If explicit constraints duplicate auto-generated ones (same type and geometry references), the explicit constraint overwrites the auto-generated one.
+- `support`+`face` attach the sketch to a planar face of an existing object (e.g. `support="Box", face="Face6"`). `support` alone attaches to a datum/origin plane by name. With no `support`, the sketch uses the origin `plane` (XY/XZ/YZ) as before, or the current planar-face selection if one exists.
 
 ---
 
