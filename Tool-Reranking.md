@@ -1,6 +1,6 @@
 # Tool Reranking
 
-With 50 built-in tools plus any user tools and MCP-server tools, the list of tool schemas sent to the LLM on every turn can consume significant prompt tokens. **Tool reranking** is an opt-in feature that filters the tool list down to the most relevant subset for each user message — reducing tokens (and, for MCP tools, schema-fetch round-trips) without changing the chat's actual capabilities.
+With 53 built-in tools plus any user tools and MCP-server tools, the list of tool schemas sent to the LLM on every turn can consume significant prompt tokens. **Tool reranking** is an opt-in feature that filters the tool list down to the most relevant subset for each user message — reducing tokens (and, for MCP tools, schema-fetch round-trips) without changing the chat's actual capabilities.
 
 > Reranking is **off by default**. Enabling it is a tradeoff: fewer tokens per turn, but the LLM only sees the subset the reranker picked. Too narrow a `Top N` can break multi-step tasks that need tools the first message didn't hint at.
 

@@ -2,7 +2,7 @@
 
 > **Alpha software** -- this project is in early development. Expect rough edges, breaking changes, and the occasional FreeCAD crash from LLM-generated code. Save your work frequently.
 
-> **Latest release:** [v0.15.2-alpha](https://github.com/ghbalf/freecad-ai/releases/tag/v0.15.2-alpha) -- boolean operations between two PartDesign Bodies now preserve the editable feature tree. See the [CHANGELOG](https://github.com/ghbalf/freecad-ai/blob/master/CHANGELOG.md) for the full history.
+> **Latest release:** [v0.16.0-alpha](https://github.com/ghbalf/freecad-ai/releases/tag/v0.16.0-alpha) -- datum-geometry & transform suite: sketches now attach to a planar face or datum plane, new `create_datum_plane` / `create_datum_line` / `duplicate_object` tools, and `transform_object` moves relative to an object's current placement by default (no more reset-to-origin footgun). See the [CHANGELOG](https://github.com/ghbalf/freecad-ai/blob/master/CHANGELOG.md) for the full history.
 
 FreeCAD AI is a workbench that adds an AI chat assistant to [FreeCAD](https://www.freecad.org/). Describe what you want to build in plain language and the assistant creates 3D models using structured tool calls or generated Python code. It supports multiple LLM providers, reusable skills, and project-level instructions -- all with zero external Python dependencies.
 
@@ -12,7 +12,7 @@ FreeCAD AI is a workbench that adds an AI chat assistant to [FreeCAD](https://ww
 
 - **Chat interface** -- dock widget with streaming LLM responses, persistent layout across FreeCAD sessions (geometry and tab grouping restored on workbench activation)
 - **Plan / Act modes** -- review generated code before execution (Plan) or let the assistant execute automatically (Act). Plan mode includes **Check** and **Fix with AI** buttons for sandbox-validated code review (catches FreeCAD C++ console errors and invalid shapes that don't raise Python exceptions)
-- **50 built-in tools** -- structured FreeCAD operations (sketch, edit sketch, pad, pocket, revolve, loft, sweep, fillet, chamfer, shell, patterns, mirror, boolean, viewport control, etc.) wrapped in undo transactions
+- **53 built-in tools** -- structured FreeCAD operations (sketch, edit sketch, pad, pocket, revolve, loft, sweep, fillet, chamfer, shell, patterns, mirror, boolean, datum planes & lines, transform, duplicate, viewport control, etc.) wrapped in undo transactions
 - **7 built-in skills** -- reusable instruction sets the model invokes autonomously or via `/command` (enclosure, gear, fastener holes, thread inserts, lattice, sketch-from-image, skill-creator)
 - **Skill optimizer** -- iteratively improve skill instructions via test-evaluate-modify loop (`/optimize-skill`)
 - **Hooks** -- user-defined Python hooks for lifecycle events (block tools, modify input, log activity)
