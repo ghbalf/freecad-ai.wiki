@@ -2,7 +2,7 @@
 
 > **Alpha software** -- this project is in early development. Expect rough edges, breaking changes, and the occasional FreeCAD crash from LLM-generated code. Save your work frequently.
 
-> **Latest release:** [v0.16.0-alpha](https://github.com/ghbalf/freecad-ai/releases/tag/v0.16.0-alpha) -- datum-geometry & transform suite: sketches now attach to a planar face or datum plane, new `create_datum_plane` / `create_datum_line` / `duplicate_object` tools, and `transform_object` moves relative to an object's current placement by default (no more reset-to-origin footgun). See the [CHANGELOG](https://github.com/ghbalf/freecad-ai/blob/master/CHANGELOG.md) for the full history.
+> **Latest release:** [v0.16.3-alpha](https://github.com/ghbalf/freecad-ai/releases/tag/v0.16.3-alpha) -- sandbox reliability fixes: "create a sketch on the selected face" and headless view-framing calls (e.g. "generate a cube") no longer trip the pre-execution check. Builds on the v0.16.0-alpha datum-geometry & transform suite (sketch-on-face/datum-plane attachment, `create_datum_plane` / `create_datum_line` / `duplicate_object`, relative `transform_object`). See the [CHANGELOG](https://github.com/ghbalf/freecad-ai/blob/master/CHANGELOG.md) for the full history.
 
 FreeCAD AI is a workbench that adds an AI chat assistant to [FreeCAD](https://www.freecad.org/). Describe what you want to build in plain language and the assistant creates 3D models using structured tool calls or generated Python code. It supports multiple LLM providers, reusable skills, and project-level instructions -- all with zero external Python dependencies.
 
