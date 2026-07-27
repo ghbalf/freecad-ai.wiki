@@ -431,6 +431,10 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
   "scan_freecad_macros": false,
   "hooks_disabled": [],
   "use_external_editor": false,
+  "max_saved_conversations": 0,
+  "max_session_logs": 0,
+  "max_retention_age_days": 0,
+  "max_backups": 0,
   "system_prompt_override": "",
   "vision_detected": null,
   "vision_override": null,
@@ -468,6 +472,10 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
 | `hooks_disabled` | array of strings | `[]` | Hook directory names to skip when loading (e.g., `["log-tool-calls"]`). |
 | `use_external_editor` | boolean | `false` | When `true`, the **Edit...** and **New...** buttons in Settings > Hooks and Settings > User Tools open files via the OS file association (xdg-open / Launch Services). When `false` (default), files open in FreeCAD's docked Python editor — which requires closing the Settings dialog first (Save / Discard / Cancel prompt) since the editor is an MDI sub-window of the main window. See [Editor Section](#editor-section). |
 | `system_prompt_override` | string | `""` | Custom system prompt text. When non-empty, replaces the default static instructions. Dynamic sections (document state, skills, AGENTS.md) are still appended. Empty = use default. |
+| `max_saved_conversations` | integer | `0` | Count cap on saved conversations in `<FreeCADAI dir>/conversations/`. `0` = keep all. A file survives only if it's within the newest N **and** younger than `max_retention_age_days`. JSON-only (no GUI). |
+| `max_session_logs` | integer | `0` | Count cap on session logs in `<FreeCADAI dir>/logs/`. `0` = keep all. Combined with `max_retention_age_days` the same way. JSON-only (no GUI). |
+| `max_retention_age_days` | integer | `0` | Age cap (days) shared by saved conversations, session logs, and recovery backups. Files older than this are pruned. `0` = no age limit. JSON-only (no GUI). |
+| `max_backups` | integer | `0` | Count cap on the pre-execution recovery snapshots in `<FreeCADAI dir>/backups/` (written by `execute_code`'s auto-save). `0` = keep all; growth is naturally bounded since each document reuses one file. Recommended `50` for a hard cap. Also honours `max_retention_age_days`. JSON-only (no GUI). |
 | `vision_detected` | boolean or null | `null` | Result of the vision probe. `null` = not tested, `true` = vision supported, `false` = vision not supported. Set automatically by Test Connection. |
 | `vision_override` | boolean or null | `null` | Manual override for vision support. When set, takes precedence over `vision_detected`. Set via the "Model supports vision" checkbox in Settings. |
 | `tools_detected` | boolean or null | `null` | Result of the tool-calling probe. `null` = not tested or non-Ollama provider, `true`/`false` = detected via Ollama `/api/show`. When `true` or `false`, this overrides the provider's static capability flag for `supports_tools`. |

@@ -192,7 +192,7 @@ For the `execute_code` tool (raw Python execution), additional safety layers app
 1. **Static validation** -- blocks `os.system()`, `subprocess`, `shutil.rmtree()`, and checks for known FreeCAD crash patterns (full-circle revolution, etc.)
 2. **Subprocess sandbox** -- optionally runs the code in a headless FreeCAD subprocess first; catches segfaults (signal -11) before they hit the main process
 3. **Undo transaction** -- wraps execution in `openTransaction()` / `commitTransaction()` with `abortTransaction()` on failure
-4. **Auto-save** -- backs up the document before execution so crashes do not lose work
+4. **Auto-save** -- writes a recovery snapshot of the document before execution so crashes do not lose work. Snapshots live in a managed backups directory (`<FreeCADAI dir>/backups/`, one hash-tagged file per document), not beside your project file; bound their number with the `max_backups` setting.
 
 ### Provider Abstraction
 
