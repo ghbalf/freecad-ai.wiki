@@ -2,14 +2,14 @@
 
 ## Overview
 
-FreeCAD AI supports the [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) for integrating external tools and exposing its own tools to external clients. MCP uses JSON-RPC 2.0 over STDIO transport with newline-delimited JSON messages.
+FreeCAD AI supports the [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) for integrating external tools and exposing its own tools to external clients. Messages are JSON-RPC 2.0, carried over several transports: **STDIO** (newline-delimited JSON over a subprocess's stdin/stdout) and, since v0.20.0-alpha, **HTTP-based** transports for connecting to remote servers by URL — see [Connecting by URL](#connecting-by-url-httpsse).
 
 The implementation has **zero external dependencies** -- it uses only Python stdlib (`json`, `subprocess`, `threading`, `sys`). The full source lives in `freecad_ai/mcp/`:
 
 | File | Role |
 |------|------|
 | `protocol.py` | JSON-RPC 2.0 encode/decode helpers and message constructors |
-| `transport.py` | `StdioClientTransport` (subprocess management) and `StdioServerTransport` (stdin/stdout loop) |
+| `transport.py` | Client transports — `StdioClientTransport` (subprocess), `SSEClientTransport` (HTTP+SSE), `StreamableHTTPClientTransport` (Streamable HTTP) — plus server transports `StdioServerTransport` and `SSEServerTransport` |
 | `client.py` | `MCPClient` -- connects to one external server, discovers tools, calls them; supports deferred schema loading and tool search |
 | `manager.py` | `MCPManager` singleton -- connects all configured servers, registers tools into the registry with optional deferred parameter loading |
 | `server.py` | `MCPServer` -- exposes built-in tools to external clients |
@@ -57,6 +57,56 @@ Each server entry requires:
 | `env` | dict | `{}` | Additional environment variables (merged into process env) |
 | `enabled` | bool | `true` | Set to `false` to disable without removing the config |
 | `deferred` | bool | `true` | When `true`, tool schemas are loaded lazily on first use instead of eagerly on connect. Faster startup for servers with many tools. |
+| `transport` | string | `"stdio"` | Which transport to use: `"stdio"` (launch a local subprocess — the default), `"sse"`, or `"http"` (connect to a remote server by URL). URL transports use `url`/`headers`/TLS fields instead of `command`/`args`/`env` — see [Connecting by URL](#connecting-by-url-httpsse). |
+| `timeout` | number | `600` | Per-server tool-call timeout in seconds (applies to `tools/call`). The connect/`initialize` and `tools/list` handshake uses a fixed 30s. |
+
+### Connecting by URL (HTTP/SSE)
+
+*Since v0.20.0-alpha.* Instead of launching a local subprocess, FreeCAD AI can connect to a **remote** MCP server over HTTP. Set `transport` to one of:
+
+- **`"http"`** — the newer **Streamable HTTP** transport: a single endpoint where responses come back inline (as JSON or a `text/event-stream`), with an `Mcp-Session-Id` header returned at `initialize` and echoed on later requests. This is the current MCP standard — try it first.
+- **`"sse"`** — the legacy **HTTP+SSE** transport: `GET` an SSE stream for server→client messages plus a `POST` message endpoint for client→server. Use it for older servers that don't speak Streamable HTTP.
+
+URL-transport entries replace `command`/`args`/`env` with `url` and optional `headers` / TLS fields:
+
+```json
+{
+  "mcp_servers": [
+    {
+      "name": "remote-tools",
+      "transport": "http",
+      "url": "https://mcp.example.com/mcp",
+      "headers": {"Authorization": "Bearer YOUR_TOKEN"},
+      "enabled": true,
+      "deferred": true
+    },
+    {
+      "name": "legacy-sse",
+      "transport": "sse",
+      "url": "https://mcp.example.com/sse",
+      "headers": {"X-API-Key": "..."},
+      "timeout": 120
+    },
+    {
+      "name": "local-dev",
+      "transport": "http",
+      "url": "http://localhost:3000/mcp"
+    }
+  ]
+}
+```
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `url` | string | | Server endpoint. Required for `sse`/`http`. Must be `https://` — **except** plaintext `http://` is allowed only to loopback hosts (`127.0.0.1`, `localhost`, `::1`). |
+| `headers` | dict | `{}` | Extra HTTP headers sent on every request — typically `Authorization` or API-key headers. |
+| `ca_bundle` | string | | Path to a custom CA bundle (PEM) for verifying the server's certificate. Omit to use the system trust store. |
+| `client_cert` | string | | Path to a client certificate (PEM) for **mutual TLS**. |
+| `client_key` | string | | Path to the client certificate's private key, if kept separate from `client_cert`. |
+
+**Security.** URLs are validated before connecting: non-`http(s)` schemes are rejected, and plaintext `http://` is refused for any non-loopback host — use `https://` for remote servers so tokens in `headers` are never sent in the clear. A custom TLS context is built only when you set `ca_bundle` and/or `client_cert`; otherwise the system CA store is used.
+
+Like the rest of the MCP stack, these transports are **zero-dependency** — they are built on `urllib` from the stdlib. They are the client-side counterpart to the HTTP/SSE **server** transport (v0.17.0-alpha), which lets other MCP clients connect *to* FreeCAD AI (see [MCP Server](#mcp-server-exposing-freecad-tools) below).
 
 ### Tool Namespacing
 

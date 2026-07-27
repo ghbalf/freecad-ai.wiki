@@ -506,8 +506,10 @@ Each entry in the `mcp_servers` array has this structure:
 | `env` | object | `{}` | Additional environment variables to set when spawning the process. |
 | `enabled` | boolean | `true` | Whether to connect to this server on startup. |
 | `deferred` | boolean | `true` | Load tool schemas lazily on first use. Set to `false` to load all schemas eagerly on connect. |
+| `transport` | string | `"stdio"` | `"stdio"` launches a local subprocess (uses `command`/`args`/`env`). `"sse"` / `"http"` connect to a remote server by URL (use `url`/`headers` and optional TLS fields instead). |
+| `timeout` | number | `600` | Per-server tool-call timeout, in seconds. |
 
-See [[MCP Integration]] for full documentation on MCP support.
+For remote (URL) servers — the `sse` / `http` transports, `url`/`headers`, and the TLS fields (`ca_bundle`, `client_cert`, `client_key`) — see [Connecting by URL](MCP-Integration#connecting-by-url-httpsse) in [[MCP Integration]]. See [[MCP Integration]] for full documentation on MCP support.
 
 ---
 
