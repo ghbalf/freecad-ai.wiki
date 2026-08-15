@@ -1782,7 +1782,7 @@ This is important because FreeCAD may assign different internal Names than reque
 
 ## MCP (Model Context Protocol) Tools
 
-In addition to the 33 built-in tools documented above, the workbench can integrate tools from external MCP servers. These appear in the tool registry with a `server__tool` naming convention (double underscore separator).
+In addition to the 56 built-in tools documented above, the workbench can integrate tools from external MCP servers. These appear in the tool registry with a `server__tool` naming convention (double underscore separator).
 
 MCP tools are configured in Settings > MCP Servers and connect lazily on the first Act-mode message. See [Configuration](Configuration) for details.
 

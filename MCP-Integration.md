@@ -118,7 +118,7 @@ This namespacing is handled in `MCPManager.register_tools_into()`:
 namespaced = f"{server_name}__{tool_info.name}"
 ```
 
-The LLM sees these as regular tools alongside the 33 built-in FreeCAD tools. From the agentic loop's perspective, MCP tools are indistinguishable from built-in tools -- they are all `ToolDefinition` objects with a handler function.
+The LLM sees these as regular tools alongside the 56 built-in FreeCAD tools. From the agentic loop's perspective, MCP tools are indistinguishable from built-in tools -- they are all `ToolDefinition` objects with a handler function.
 
 ### Connection Lifecycle
 
@@ -181,16 +181,87 @@ MCP tool schemas (JSON Schema) are converted to `ToolParam` objects by `_json_sc
 
 ## MCP Server (Exposing FreeCAD Tools)
 
-FreeCAD AI can also act as an MCP server, exposing all 33 built-in tools to external clients such as Claude Desktop, Cursor, or any MCP-compatible application.
+FreeCAD AI can also act as an MCP server, exposing all 56 built-in tools to external clients such as Claude Code (`claude` CLI), Claude Desktop, Cursor, or any MCP-compatible application.
 
-### Entry Point
+This is worth knowing about even if you already use the addon's own chat panel: driving FreeCAD from a client you *already* pay for -- a Claude subscription, say -- means no provider API key and no per-token cost on top of it. Thanks to @s-light for working out the recipes below ([#55](https://github.com/ghbalf/freecad-ai/issues/55)).
 
-The server entry point is `mcp_server_entry.py` in the repository root. It:
+### Entry Points
 
-1. Handles the FreeCAD banner output redirection (see below)
+Two entry points live in the repository root. They differ in **who owns the FreeCAD process**, which is the thing to pick on:
+
+| | `mcp_server_http.py` | `mcp_server_entry.py` |
+|---|---|---|
+| Transport | HTTP + SSE | STDIO |
+| FreeCAD process | **Already running, with your document open** -- you attach to it | Spawned by the client; lives and dies with the session |
+| GUI | Yes -- watch the model change live in the viewport | No, headless |
+| Good for | Interactive work on a real document | Batch/scripted runs, no display needed |
+
+Both serve the same 56 tools. `mcp_server_entry.py` additionally:
+
+1. Handles the FreeCAD banner output redirection (see [FD 3 Workaround](#fd-3-workaround))
 2. Imports FreeCAD and creates a default empty document
 3. Creates a `ToolRegistry` with built-in tools (no MCP client tools, since it *is* the server)
 4. Starts the `MCPServer` blocking loop
+
+> **Gotcha, both modes:** Claude Code loads MCP tools **at session start**. A server registered mid-session will not surface its tools until you start a new `claude` session.
+
+### HTTP/SSE Mode (watch FreeCAD update live)
+
+Start FreeCAD with the script as an argument -- it launches normally, opens the GUI, and starts the server in a background thread:
+
+```bash
+# AppImage
+/path/to/FreeCAD.AppImage /path/to/freecad-ai/mcp_server_http.py
+
+# Flatpak
+flatpak run org.freecad.FreeCAD \
+  ~/.var/app/org.freecad.FreeCAD/data/FreeCAD/v1-1/Mod/freecad-ai/mcp_server_http.py
+```
+
+It prints its address once the listener is up:
+
+```
+MCP SSE server running on http://127.0.0.1:3000/sse
+```
+
+Set `MCP_HOST` / `MCP_PORT` to change the bind address or port if 3000 is taken. You can also start it inside an already-running FreeCAD from the Python console, which is handy when your document is already open:
+
+```python
+exec(open("/path/to/freecad-ai/mcp_server_http.py").read())
+```
+
+Register it with Claude Code, then start a **new** session:
+
+```bash
+claude mcp add --transport sse freecad http://127.0.0.1:3000/sse
+claude mcp list        # should show: freecad ... Connected
+```
+
+For Claude Desktop and other clients that take JSON:
+
+```json
+{
+  "freecad": {
+    "type": "remote",
+    "url": "http://127.0.0.1:3000/sse"
+  }
+}
+```
+
+**Flatpak note.** Flatpak's default `shared=network` permission puts the sandbox on the host network namespace, so `127.0.0.1:3000` is reachable from the host with no sandbox workarounds at all. (Reported by @s-light on a KDE/Wayland Flatpak build of FreeCAD 1.1.1; the maintainer tests on the AppImage, so the Flatpak invocation above is contributor-verified rather than maintainer-verified.)
+
+### STDIO Mode (headless)
+
+For Claude Code:
+
+```bash
+claude mcp add freecad -- bash -c \
+  'exec 3>&1 1>&2 && /path/to/FreeCAD.AppImage -c /path/to/freecad-ai/mcp_server_entry.py'
+```
+
+The `bash -c` wrapper is required -- it redirects FreeCAD's C++ startup banner away from stdout so it cannot corrupt the JSON-RPC stream. See [FD 3 Workaround](#fd-3-workaround) for why.
+
+Because this mode is headless, `list_documents` reports every document as unmodified: the dirty flag lives on the Gui document, which does not exist here. See [`list_documents`](Tool-Reference#list_documents).
 
 ### Claude Desktop Configuration
 
