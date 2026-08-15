@@ -1245,6 +1245,8 @@ Returns:
 - **MyProject** — 12 objects — /home/user/MyProject.FCStd
 ```
 
+The `*` marks a document with unsaved changes. That flag comes from the *Gui* document (`Gui.getDocument(name).Modified`), not `App.Document`, which has no such property -- reading it there raised an `AttributeError` on every FreeCAD 1.1.x session before v0.21.2-alpha ([#57](https://github.com/ghbalf/freecad-ai/issues/57)). When there is no GUI, the flag falls back to `False`, so **documents never show as modified over the STDIO MCP server**, which runs headless -- see [MCP Integration](MCP-Integration).
+
 ---
 
 ### switch_document
@@ -1517,7 +1519,12 @@ Run arbitrary Python code in FreeCAD's Python interpreter. This is the fallback 
 ```
 
 **Notes:**
-- The code has access to all standard FreeCAD modules: `FreeCAD` (as `App`), `FreeCADGui` (as `Gui`), `Part`, `PartDesign`, `Sketcher`, `Draft`, `Mesh`.
+- The code has access to all standard FreeCAD modules: `FreeCAD` (as `App`), `FreeCADGui` (as `Gui`), `Part`, `PartDesign`, `Sketcher`, `Draft`, `Mesh`. This is true of the **live** run; the sandbox pre-check substitutes a fake `FreeCADGui` -- see below.
+- **`FreeCADGui` in the sandbox pre-check.** The pre-check runs in a headless console FreeCAD, where importing the real `FreeCADGui` and then anything that pulls in Arch/Draft segfaults the process outright -- there is no display and no `QApplication` event loop. Since v0.21.2-alpha the sandbox therefore installs a *fake* `FreeCADGui` module and never imports the real one. It defines exactly three names:
+  - `Gui.ActiveDocument` -- a no-op object that absorbs any attribute chain and any call, so view cosmetics like `Gui.ActiveDocument.ActiveView.viewIsometric()` or `.fitAll()` succeed silently.
+  - `Gui.SendMsgToActiveView(...)` and `Gui.updateGui()` -- no-ops.
+
+  **Any other `Gui` attribute raises `AttributeError` in the pre-check** -- including `Gui.Selection` and `Gui.getDocument()`, which the real module provides. Code that reads the selection will fail the pre-check while running fine live. Prefer passing object names explicitly over reading `Gui.Selection`; if you genuinely need it, guard the access (`getattr(Gui, "Selection", None)`) or use [Dangerous mode](Dangerous-Mode), which skips the pre-check entirely.
 - Standard output (`print()`) is captured and returned in the tool result.
 - Errors (exceptions) are caught and returned as the error field.
 - This tool is **not** wrapped in an undo transaction by default. The code itself should manage undo if needed.
