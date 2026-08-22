@@ -230,6 +230,34 @@ Set `MCP_HOST` / `MCP_PORT` to change the bind address or port if 3000 is taken.
 exec(open("/path/to/freecad-ai/mcp_server_http.py").read())
 ```
 
+> **Don't guess at `/path/to/freecad-ai` -- ask the addon.** Paste this into FreeCAD's Python
+> console (**View -> Panels -> Python console**) to print the directory the scripts live in:
+>
+> ```python
+> import os, freecad_ai
+> print(os.path.normpath(os.path.dirname(os.path.dirname(freecad_ai.__file__))))
+> ```
+> ```
+> /home/you/.local/share/FreeCAD/v1-1/Mod/freecad-ai
+> ```
+>
+> `freecad_ai.__file__` points at `.../freecad-ai/./freecad_ai/__init__.py`, so the addon
+> directory is **two** levels up -- and `normpath` is what removes the stray `/./` that
+> FreeCAD's addon loader leaves in the path. The result is the same value both the STDIO
+> recipe below and the Claude Desktop JSON want.
+>
+> Better still, skip the path entirely and let the snippet locate itself:
+>
+> ```python
+> import os, freecad_ai
+> exec(open(os.path.join(os.path.dirname(os.path.dirname(freecad_ai.__file__)),
+>                        "mcp_server_http.py")).read())
+> ```
+>
+> That line is copy-pasteable on any install -- AppImage, Flatpak, or a git checkout
+> symlinked into `Mod`. (Suggested by @s-light on
+> [#55](https://github.com/ghbalf/freecad-ai/issues/55).)
+
 Register it with Claude Code, then start a **new** session:
 
 ```bash
