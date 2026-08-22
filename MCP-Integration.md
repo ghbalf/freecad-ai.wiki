@@ -224,6 +224,21 @@ It prints its address once the listener is up:
 MCP SSE server running on http://127.0.0.1:3000/sse
 ```
 
+**From the toolbar.** The simplest route needs no path and no command line:
+switch to the **FreeCAD AI** workbench and click **MCP Server** on the toolbar
+(also in the FreeCAD AI menu). It starts the server in the running FreeCAD and
+prints the URL to the Report view; click again to stop it. Host and port are
+under **AI Settings → MCP Servers**.
+
+The button reflects reality rather than its own state, so a server started by
+either method below shows as already running and can be stopped from the same
+button.
+
+> **The MCP server has no authentication.** Anything that can reach the address
+> it is bound to can run FreeCAD tools, including arbitrary Python. On the
+> `127.0.0.1` default that means any process on your machine. Tracked in
+> [#59](https://github.com/ghbalf/freecad-ai/issues/59).
+
 Set `MCP_HOST` / `MCP_PORT` to change the bind address or port if 3000 is taken. You can also start it inside an already-running FreeCAD from the Python console, which is handy when your document is already open:
 
 ```python
