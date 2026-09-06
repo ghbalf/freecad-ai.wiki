@@ -11,9 +11,20 @@ With 53 built-in tools plus any user tools and MCP-server tools, the list of too
 - **Method** — `Off` | `Keyword (free, lexical)` | `LLM (semantic)`
 - **Top N** — how many non-pinned tools to send (default `15`)
 - **Pinned tools** — comma-separated tool names that are *always* included, regardless of score (e.g. `list_objects, describe_object, take_screenshot`)
-- **LLM reranker provider** (visible only when method = LLM) — Provider / Base URL / API key / Model. Leave empty to inherit from the main LLM provider. Override individual fields to run the reranker through a different provider or model (e.g. a local Ollama model for fast, free reranking while the main chat uses a cloud provider).
-- **Model parameters (reranker)** — always-visible, editable per-model params table for the reranker's model. Shares the same `cfg.model_params` dict as the main Model Parameters table, keyed by model name. When an override model is set, edits save to that model's slot. When inheriting the main model, the table is prefilled with the main model's current params and edits *also* apply to the main model (last-save-wins against the main table). Critical for small Ollama models (`num_predict`, `top_k`, `repeat_penalty`) and for providers with required settings. The label above the table tells you which mode you're in.
-- **Test Reranker** button — sends a small canonical probe (5 tools, one clear query) to the reranker LLM using the *current* dialog values (no need to save first). Reports success with the picked tools or the exact error from the provider. Useful for diagnosing 4xx errors, auth failures, timeouts, and unparseable responses before sending a real chat message.
+- **Test Reranker** button — sends a small canonical probe (5 tools, one clear query) to the reranker LLM. Reports success with the picked tools or the exact error from the provider. Useful for diagnosing 4xx errors, auth failures, timeouts, and unparseable responses before sending a real chat message.
+
+**Which model does the reranking** is set elsewhere — **Settings → Utility
+models → Tool reranking**, a dropdown listing your [connection
+profiles](Configuration#llm-provider-section) plus *(same as active profile)*.
+Point it at a small local profile to rerank for free while chat runs on a
+cloud model. The profile carries its own base URL, key, model *and* sampling
+parameters, so the `num_predict` / `top_k` / `repeat_penalty` values small
+Ollama models need belong to that profile and cannot leak into your chat
+model's settings.
+
+**Test Reranker** probes whatever that dropdown resolves to, including an edit
+you have not saved yet, and builds its client through the same helpers Act
+mode uses — so the probe cannot drift from what actually runs.
 
 When enabled, the Report View will print a line per user turn showing which method ran and which tools were selected:
 
@@ -123,26 +134,30 @@ The LLM reranker is designed to *never* make the chat experience worse than keyw
 - **Unparseable response** → falls back to keyword reranker
 - **Partial response** (fewer valid names than `top_n`) → tops up with keyword picks
 - **Hallucinated tool names** → silently dropped
-- **Config is broken** (invalid provider name) → falls back to keyword reranker
+- **Config is broken** (the chosen profile is missing or its vendor name is invalid) → falls back to keyword reranker
 
 A warning is logged via Python's `logging` module but the chat continues normally. You won't see dialogs or errors from a broken LLM reranker — just potentially worse filter quality until the issue is resolved.
 
-### Provider override
+### Choosing the reranker's profile
 
-By default, the LLM reranker uses the same provider, base URL, API key, and model as the main chat. Override any of these four fields individually:
+**Settings → Utility models → Tool reranking** picks the [connection
+profile](Configuration#llm-provider-section) the LLM reranker runs on:
 
-- **Provider + Base URL + API key + Model** — run reranking through a completely different provider (e.g. local Ollama while the main chat is Anthropic)
-- **Just Model** — same provider, but a smaller/faster model (e.g. main = `claude-opus-4-7`, reranker = `claude-haiku-4-5`)
-- **Nothing set** — pure inheritance; useful if you're just testing whether LLM reranking helps before tuning the provider
+- **A dedicated profile** — run reranking through a completely different vendor, endpoint and model (e.g. a local Ollama profile while chat is Anthropic). Give it its own sampling parameters: small models want `num_predict: 128`, `top_k: 40`, `repeat_penalty: 1.1`, and some providers reject `temperature=0.0`.
+- **A same-vendor profile with a smaller model** — e.g. chat on `claude-opus-4-7`, reranking on `claude-haiku-4-5`. Two profiles, one key each (or one vendor-wide key in `provider_keys` serving both).
+- **(same as active profile)** — the default. Useful when you are just testing whether LLM reranking helps, before tuning anything.
 
-### Reranker model parameters
+Because a profile owns its parameters, tuning the reranker can no longer
+change your chat model's behaviour — which it could when both read one
+per-model dict.
 
-Sampling params for the reranker's model come from the shared `cfg.model_params[model]` dict, so a given model's params are consistent regardless of which role it plays. Two cases:
+> **Upgrading:** the reranker used to have its own four-field Provider / Base
+> URL / API key / Model override. An existing override migrates automatically
+> into a profile named `rerank`, with the Tool reranking dropdown pointed at
+> it. The old `rerank_llm_*` and `rerank_params` keys stay in `config.json`
+> but are no longer read.
 
-- **Inherited model** — the reranker uses the main Model Parameters table's settings. Provider quirks like Moonshot/Kimi's locked `temperature=1` are inherited automatically. The inline reranker params table is prefilled with those values and stays editable; edits *also* apply to the main model since both tables write to the same `cfg.model_params[main_model]` entry.
-- **Override model** — the inline reranker params table edits params for that model specifically. Critical for small Ollama models (`num_predict: 128`, `top_k: 40`, `repeat_penalty: 1.1`) and for providers that reject the default `temperature=0.0`.
-
-Use the **Test Reranker** button after configuring the provider/model/params to verify the LLM call works before sending a real chat message. The button sends a small probe and shows one of three outcomes:
+Use the **Test Reranker** button after choosing the profile to verify the LLM call works before sending a real chat message. The button sends a small probe and shows one of three outcomes:
 
 - **Green (OK)** — LLM returned at least one valid tool name. The status shows which tools were picked and how many came from LLM vs. keyword top-up. A result like "2 from LLM, 3 from keyword top-up" means the LLM is contributing but the reranker is still topping up the remainder.
 - **Red (Error) — HTTP failure** — the provider returned a 4xx/5xx. Status shows the exact error message. Fix the provider/URL/key/model config.
@@ -196,6 +211,7 @@ If you use MCP to expose many external tools (100+), consider enabling reranking
 - **Keyword reranker**: `freecad_ai/tools/reranker.py` — `rerank_tools()`, `_tokenize`, `_expand_snake_case`, `_compute_idf`, `_score`
 - **LLM reranker**: `freecad_ai/tools/reranker.py` — `rerank_tools_llm()`, `_build_rerank_prompt()`, `_parse_rerank_response()`
 - **Registry integration**: `freecad_ai/tools/registry.py` — `to_openai_schema(filter_names=...)`, `to_anthropic_schema(filter_names=...)`, `to_mcp_schema(filter_names=...)`, `list_name_description_pairs()`
-- **Call site**: `freecad_ai/ui/chat_widget.py` — `_continue_send()`, `_extract_latest_user_text()`, `_run_reranker()`, `_build_rerank_llm_client()`
-- **Config**: `freecad_ai/config.py` — `rerank_method`, `rerank_top_n`, `rerank_pinned_tools`, `rerank_llm_provider_name`, `rerank_llm_base_url`, `rerank_llm_api_key`, `rerank_llm_model`
+- **Call site**: `freecad_ai/ui/chat_widget.py` — `_continue_send()`, `_extract_latest_user_text()`, `_run_reranker()`
+- **Profile resolution**: `freecad_ai/llm/client.py` — `resolve_profile(cfg, "rerank")`, `resolve_params()`, `create_client(cfg, "rerank", ...)`
+- **Config**: `freecad_ai/config.py` — `rerank_method`, `rerank_top_n`, `rerank_pinned_tools`, plus `profiles` / `utility_profiles["rerank"]`. The legacy `rerank_llm_*` and `rerank_params` fields are still present but unread.
 - **Tests**: `tests/unit/test_reranker.py`

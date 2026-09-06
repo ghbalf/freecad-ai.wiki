@@ -293,7 +293,7 @@ def get_config() -> AppConfig:
     return _config
 ```
 
-Configuration is stored as JSON at `<FreeCADAI dir>/config.json`. The `AppConfig` dataclass includes provider settings, mode, max tokens, temperature, thinking mode, and MCP server configs. `<FreeCADAI dir>` is resolved at module-import time via `_resolve_config_dir()` in `freecad_ai/config.py` — see [[Configuration#configuration-paths|Configuration paths]] for the resolution order and the v0.13.0-alpha migration logic.
+Configuration is stored as JSON at `<FreeCADAI dir>/config.json`. The `AppConfig` dataclass holds a dict of named connection **profiles** (each a `ProviderConfig`), the label of the active one, the per-utility profile map, mode, max tokens, thinking mode, and MCP server configs. `AppConfig.provider` is a read-only property returning the active profile, so callers that predate profiles keep working unchanged; `resolve_profile(cfg, utility)` in `freecad_ai/llm/client.py` is what picks a profile for a utility such as `"rerank"`. `<FreeCADAI dir>` is resolved at module-import time via `_resolve_config_dir()` in `freecad_ai/config.py` — see [[Configuration#configuration-paths|Configuration paths]] for the resolution order and the v0.13.0-alpha migration logic.
 
 ### Tool Registry Schema Generation
 

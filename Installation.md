@@ -162,12 +162,16 @@ You should see a JSON response listing your pulled models.
 ### 4. Configure FreeCAD AI
 
 1. Open **FreeCAD AI > AI Settings**.
-2. Set **Provider** to **Ollama**.
-3. **Base URL** defaults to `http://localhost:11434/v1` -- leave this as-is unless you changed Ollama's port.
-4. Set **Model** to the name you pulled (e.g., `qwen3`, `llama3`).
-5. Leave **API Key** empty (Ollama does not require one).
-6. Click **Test Connection** to verify.
-7. Click **Save**.
+2. If you have already set up a cloud provider, click **New** beside the
+   **Profile** dropdown first -- otherwise these steps overwrite the profile
+   you are already using. On a fresh install just edit the profile that is
+   there.
+3. Set **Provider** to **Ollama**.
+4. **Base URL** defaults to `http://localhost:11434/v1` -- leave this as-is unless you changed Ollama's port.
+5. Set **Model** to the name you pulled (e.g., `qwen3`, `llama3`).
+6. Leave **API Key** empty (Ollama does not require one).
+7. Click **Test Connection** to verify.
+8. Click **Save**.
 
 ### Ollama Tips
 

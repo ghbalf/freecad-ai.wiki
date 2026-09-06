@@ -20,6 +20,7 @@ FreeCAD AI is a workbench that adds an AI chat assistant to [FreeCAD](https://ww
 - **Context compacting** -- automatically summarizes older messages when approaching context limits, with configurable context window size
 - **Session resume** -- conversations auto-save; reload any of the last 20 sessions
 - **20+ LLM providers** -- Ollama, Anthropic, OpenAI, Gemini, OpenRouter, and 15 more (see table below), plus any OpenAI-compatible endpoint
+- **Connection profiles** -- keep several named connections side by side, each with its own key, model and sampling parameters; switch the chat model without retyping anything, and point context compaction, skill evaluation, tool optimisation and tool reranking at a cheaper profile
 - **Dark mode** -- chat widget automatically adapts to FreeCAD's light/dark theme (theme changes require FreeCAD restart)
 - **Vision routing** -- auto-detects LLM vision capability via Ollama `/api/show` (authoritative) or OCR probe (other providers); non-vision models use MCP fallback. Ollama also reports `tools` and `thinking` capabilities, gating tool-call sends on per-model support
 - **Image support** -- attach viewport screenshots and images to chat messages (capture, attach, drag-drop, paste); auto-attach viewport on error retries so the LLM can see the resulting state
@@ -27,13 +28,14 @@ FreeCAD AI is a workbench that adds an AI chat assistant to [FreeCAD](https://ww
 - **User extension tools** -- register your own Python functions as LLM-callable tools (`.py` or `.FCMacro`)
 - **File attachments** -- attach text files, PDFs, and documents to chat; binary files handled via hooks
 - **MCP integration** -- connect external Model Context Protocol servers to extend available tools, with per-server timeout configuration
+- **MCP server** -- expose FreeCAD's tools to external MCP clients over STDIO or HTTP (Streamable HTTP at `POST /mcp`, plus the legacy HTTP+SSE endpoints), with an optional bearer token and a Host-header allowlist
 - **Zero external dependencies** -- uses only Python stdlib (`urllib`, `json`, `threading`, `ssl`)
 - **FreeCAD-native preferences** -- Edit → Preferences → FreeCAD AI page for the basics (provider, model, API key, mode, thinking, max tokens), kept in sync with the full AI Settings dialog via a JSON ↔ ParamGet bridge
 
 ## Quick Start
 
 1. **[[Installation]]** -- clone or symlink the repo into FreeCAD's Mod directory
-2. **[[Configuration]]** -- select a provider, enter your API key, test the connection
+2. **[[Configuration]]** -- set up a profile: pick a provider, enter your API key, test the connection
 3. **[[Getting Started]]** -- open the chat panel and build your first model
 
 Requires FreeCAD 1.0+ and an LLM provider (local Ollama or a cloud API key).

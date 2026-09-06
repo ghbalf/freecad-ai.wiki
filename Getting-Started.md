@@ -19,6 +19,13 @@ A walkthrough for first-time users of the FreeCAD AI Workbench. This guide assum
    - **API Key**: Required for cloud providers (not needed for Ollama).
    - **Model**: Select or type a model name (e.g., `claude-sonnet-4-6`, `gpt-4o`, `qwen3:32b`).
 
+These three settings belong to a named **profile**, and a fresh install already
+has one selected, so a single provider needs nothing further. To keep a second
+connection alongside it — a local Ollama next to a cloud model, or two endpoints
+for the same vendor — click **New** beside the Profile dropdown instead of
+editing the profile you have; each profile keeps its own key, model and
+parameters. See [Configuration](Configuration#llm-provider-section).
+
 Once configured, you can start typing in the chat input and press Enter to send a message.
 
 ---

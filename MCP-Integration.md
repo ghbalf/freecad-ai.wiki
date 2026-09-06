@@ -9,12 +9,20 @@ The implementation has **zero external dependencies** -- it uses only Python std
 | File | Role |
 |------|------|
 | `protocol.py` | JSON-RPC 2.0 encode/decode helpers and message constructors |
-| `transport.py` | Client transports — `StdioClientTransport` (subprocess), `SSEClientTransport` (HTTP+SSE), `StreamableHTTPClientTransport` (Streamable HTTP) — plus server transports `StdioServerTransport` and `SSEServerTransport` |
+| `transport.py` | Client transports — `StdioClientTransport` (subprocess), `SSEClientTransport` (HTTP+SSE), `StreamableHTTPClientTransport` (Streamable HTTP) — plus server transports `StdioServerTransport` and `HTTPServerTransport`, which serves Streamable HTTP at `/mcp` and the legacy HTTP+SSE endpoints alongside it. `SSEServerTransport` remains as an alias for the old name. |
 | `client.py` | `MCPClient` -- connects to one external server, discovers tools, calls them; supports deferred schema loading and tool search |
 | `manager.py` | `MCPManager` singleton -- connects all configured servers, registers tools into the registry with optional deferred parameter loading |
 | `server.py` | `MCPServer` -- exposes built-in tools to external clients |
 
-The protocol version is `2025-03-26`. Client info is reported as `FreeCAD AI 0.1.0`.
+The protocol version is `2025-03-26`. Server and client info are reported as
+`FreeCAD AI <addon version>`.
+
+After the `initialize` handshake, the client latches whatever
+`protocolVersion` the server negotiated and sends it back as an
+`MCP-Protocol-Version` header on every subsequent HTTP request, as the spec
+requires (v0.23.1-alpha,
+[#64](https://github.com/ghbalf/freecad-ai/issues/64)). Newer revisions of the
+protocol exist; adopting them is tracked in that issue.
 
 ## MCP Client (Using External Tools)
 
@@ -123,7 +131,7 @@ The LLM sees these as regular tools alongside the 56 built-in FreeCAD tools. Fro
 ### Connection Lifecycle
 
 - **Lazy connect**: MCP servers are **not** started when FreeCAD launches. They connect on the first Act-mode message, controlled by the `_mcp_connected` flag in `ChatDockWidget`. This avoids spawning subprocesses that may never be used.
-- **Initialize handshake**: Each client sends an `initialize` request with `protocolVersion` and `clientInfo`, then a `notifications/initialized` notification, then calls `tools/list` to discover available tools.
+- **Initialize handshake**: Each client sends an `initialize` request with `protocolVersion` and `clientInfo`, then a `notifications/initialized` notification, then calls `tools/list` to discover available tools. The version the server answers with is remembered and sent as `MCP-Protocol-Version` on later HTTP requests.
 - **Disconnect**: All MCP clients are disconnected when the chat dock widget is closed (`ChatDockWidget.closeEvent()`), which calls `MCPManager.disconnect_all()`.
 
 ### Deferred Tool Loading
@@ -221,8 +229,16 @@ flatpak run org.freecad.FreeCAD \
 It prints its address once the listener is up:
 
 ```
-MCP SSE server running on http://127.0.0.1:3000/sse
+MCP server running on http://127.0.0.1:3000/mcp
 ```
+
+The listener serves **two transports on one port**, so a client can use
+whichever it speaks:
+
+| Endpoint | Transport | Use it when |
+|---|---|---|
+| `POST /mcp` | **Streamable HTTP** — the current MCP standard. Responses come back inline as JSON or `text/event-stream`; an `Mcp-Session-Id` header is issued at `initialize` and echoed afterwards. | Always, unless your client cannot. Added in v0.23.0-alpha ([#65](https://github.com/ghbalf/freecad-ai/issues/65)). |
+| `GET /sse` + `POST /messages` | Legacy **HTTP+SSE** — an SSE stream for server→client plus a separate POST endpoint for client→server. | Older clients that predate Streamable HTTP. |
 
 **From the toolbar.** The simplest route needs no path and no command line:
 switch to the **FreeCAD AI** workbench and click **MCP Server** on the toolbar
@@ -234,10 +250,38 @@ The button reflects reality rather than its own state, so a server started by
 either method below shows as already running and can be stopped from the same
 button.
 
-> **The MCP server has no authentication.** Anything that can reach the address
-> it is bound to can run FreeCAD tools, including arbitrary Python. On the
-> `127.0.0.1` default that means any process on your machine. Tracked in
-> [#59](https://github.com/ghbalf/freecad-ai/issues/59).
+> **The MCP server is unauthenticated by default.** Anything that can reach
+> the address it is bound to can run FreeCAD tools, including arbitrary
+> Python. On the `127.0.0.1` default that means any process on your machine.
+
+**Requiring a bearer token.** Set one under **AI Settings → MCP Servers →
+Bearer token** (the **Generate** button makes a random one), or in the
+environment as `MCP_AUTH_TOKEN`. Every request must then carry it:
+
+```bash
+claude mcp add --transport http freecad http://127.0.0.1:3000/mcp \
+  -H "Authorization: Bearer <token>"
+```
+
+A missing *or* wrong token gets `401` plus a `WWW-Authenticate: Bearer`
+challenge, so a client knows to present a credential and retry. `403` means
+something else: the `Host` or `Origin` header was rejected outright, which no
+credential will fix. The token must be ASCII, and a non-ASCII one stops the
+server from starting rather than failing on every request. Set it *before*
+binding anywhere other than loopback
+([#59](https://github.com/ghbalf/freecad-ai/issues/59)).
+
+**Reachability from other machines** is a second, separate switch. The server
+answers only requests whose `Host` header it recognises, which defaults to
+loopback — so binding to a LAN address is not enough on its own. Name the
+addresses clients actually dial under **Allowed Host headers**, or in
+`MCP_ALLOWED_HOSTS`. `*` is refused rather than honoured: without a token,
+that list is the only thing limiting who can reach the server
+([#60](https://github.com/ghbalf/freecad-ai/issues/60)).
+
+Host, port, allowed hosts and the token are all read when the server starts,
+so changing them does not reconfigure a server that is already running — stop
+and restart it.
 
 Set `MCP_HOST` / `MCP_PORT` to change the bind address or port if 3000 is taken. You can also start it inside an already-running FreeCAD from the Python console, which is handy when your document is already open:
 
@@ -276,9 +320,13 @@ exec(open("/path/to/freecad-ai/mcp_server_http.py").read())
 Register it with Claude Code, then start a **new** session:
 
 ```bash
-claude mcp add --transport sse freecad http://127.0.0.1:3000/sse
+claude mcp add --transport http freecad http://127.0.0.1:3000/mcp
 claude mcp list        # should show: freecad ... Connected
 ```
+
+Add `-H "Authorization: Bearer <token>"` if you configured one. For a client
+that only speaks the legacy transport, use
+`--transport sse http://127.0.0.1:3000/sse` instead.
 
 For Claude Desktop and other clients that take JSON:
 
@@ -286,7 +334,7 @@ For Claude Desktop and other clients that take JSON:
 {
   "freecad": {
     "type": "remote",
-    "url": "http://127.0.0.1:3000/sse"
+    "url": "http://127.0.0.1:3000/mcp"
   }
 }
 ```

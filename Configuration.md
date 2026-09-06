@@ -12,22 +12,66 @@ Open the settings dialog in any of these ways:
 - **Toolbar**: click the "AI Settings" button in the FreeCAD AI toolbar
 - **Chat panel footer**: click the gear icon at the bottom of the chat dock widget
 
-The dialog has sections for: LLM Provider, Model Parameters, Behavior, System Prompt, Tool Reranking, MCP Servers, Editor, User Tools, Skills, Hooks, and a Test Connection button.
+The dialog has sections for: LLM Provider, Utility models, Model Parameters, System Prompt, Behavior, Tool Reranking, MCP Servers, Editor, User Tools, Skills, Hooks, and a Test Connection button. The form is taller than the dialog and scrolls; the screenshots below tile it top to bottom.
 
-![Settings dialog — LLM Provider, Model Parameters, System Prompt](images/settings-dialog.png)
+![Settings dialog — LLM Provider, Utility models, Model Parameters, System Prompt](images/settings-dialog.png)
 
-![Settings dialog — Behavior, Tool Reranking, MCP Servers](images/settings-dialog-2.png)
+![Settings dialog — Behavior, Tool Reranking, MCP Servers, Editor](images/settings-dialog-2.png)
 
-![Settings dialog — Editor, User Tools, Skills, Hooks, Test Connection](images/settings-dialog-3.png)
+![Settings dialog — MCP Servers, Editor, User Tools, Skills, Hooks](images/settings-dialog-3.png)
 
 ### LLM Provider Section
 
+Connection settings are stored as named **profiles**, not as one flat set of
+fields. A profile is a vendor, an endpoint, a credential, a model and its
+sampling parameters, under a name you choose. Define as many as you like —
+`ollama-local` and `ollama-remote` can coexist with different URLs, and a
+cheap model can sit beside an expensive one.
+
 | Field | Description |
 |-------|-------------|
-| **Provider** | Dropdown to select the LLM backend. Changing this auto-fills Base URL and Model with defaults. |
-| **API Key** | Your provider's API key. Can also be `file:/path/to/token` (re-read each call) or `cmd:command` (run command, use stdout). Leave empty for Ollama. See [Dynamic API Keys](#dynamic-api-keys). |
-| **Base URL** | The API endpoint. Auto-filled from provider presets but can be overridden. |
+| **Profile** | Dropdown listing your profiles. The one chat runs on is marked `(active)`. Selecting a profile here only opens it for editing — browsing what your profiles hold never re-points chat. |
+| **New** / **Rename** / **Delete** | Manage the profile list. The last remaining profile cannot be deleted. |
+| **Use this profile for chat** | Makes the profile you are editing the active one. It is checked and disabled while you are already looking at the active profile. |
+| **Provider** | The vendor this profile talks to. Changing it loads that vendor's preset Base URL and Model — an explicit "point this profile elsewhere". |
+| **API Key** | This profile's key. Can also be `file:/path/to/token` (re-read each call) or `cmd:command` (run command, use stdout). Leave empty for Ollama, or to fall back to a vendor-wide default key (see below). See [Dynamic API Keys](#dynamic-api-keys). |
+| **Base URL** | The API endpoint. Auto-filled from the provider preset and freely overridable. Leaving it empty is not usable — every request URL is built from it — so saving asks for confirmation and names the profiles concerned. |
 | **Model** | The model name to use. Auto-filled with the provider's recommended default. |
+
+Nothing you edit here reaches `config.json` until you press **Save**. Adding,
+renaming, deleting and editing profiles all happen on a working copy, so
+**Cancel** discards the lot.
+
+**Switching profiles is lossless.** Each profile keeps its own base URL, key,
+model and parameters, so browsing to another profile and back leaves your
+edits intact and no profile can overwrite another's settings (issue
+[#75](https://github.com/ghbalf/freecad-ai/issues/75)).
+
+**Vendor-wide default keys.** A profile that leaves **API Key** blank falls
+back to a per-vendor default read from `provider_keys` in `config.json`, so
+one Anthropic key can serve several Anthropic profiles. That map is only ever
+hand-written — the dialog edits a profile's own key, and clearing that field
+clears it for real.
+
+### Utility models Section
+
+Chat is not the only thing that talks to an LLM. Four background jobs each
+pick a profile of their own, or inherit whichever profile is active:
+
+| Utility | What it does |
+|---------|--------------|
+| **Context compaction** | Summarises older messages when the conversation outgrows the context window. |
+| **Skill evaluation** | Scores a skill's output in the [Skill Optimizer](#skill-optimizer). |
+| **Tool optimisation** | Rewrites tool descriptions in the optimizer loop. |
+| **Tool reranking** | Picks the top-N relevant tools per turn when reranking is set to LLM. See [[Tool Reranking]]. |
+
+Each is a dropdown listing your profiles plus **(same as active profile)**,
+which is the default and is stored by omission — `config.json` carries only
+real overrides. This is what lets you run chat on a large cloud model and the
+throwaway work on a cheap or local one.
+
+Deleting a profile that a utility points at silently returns that utility to
+inherit, so no dropdown can be left aimed at something that no longer exists.
 
 ### Model Parameters Section
 
@@ -42,7 +86,7 @@ This section combines fixed fields and a freeform parameter table.
 
 **Sampling parameters table:**
 
-Below the fixed fields is a key-value table for arbitrary sampling parameters (temperature, top_p, top_k, etc.) that are sent with each API request. Parameters are **saved per model name** — when you switch models, the saved parameters for that model are loaded automatically.
+Below the fixed fields is a key-value table for arbitrary sampling parameters (temperature, top_p, top_k, etc.) that are sent with each API request. Parameters belong to **the profile you are editing**, so two profiles never share them even when they name the same model, and switching profiles loads that profile's table.
 
 | Button | Description |
 |--------|-------------|
@@ -52,9 +96,16 @@ Below the fixed fields is a key-value table for arbitrary sampling parameters (t
 
 Common parameters: `temperature`, `top_p`, `top_k`, `n`, `presence_penalty`, `frequency_penalty`, `repetition_penalty`.
 
-**Why per-model parameters?** Different models have different optimal settings. For example, Gemma 4 recommends `temperature=1.0, top_p=0.95, top_k=64`, while most other models work well with `temperature=0.3`. Instead of a single global temperature, you can configure each model independently. When you switch between models, the parameters follow automatically.
+**Why per-profile parameters?** Different models have different optimal settings. Gemma 4 recommends `temperature=1.0, top_p=0.95, top_k=64`; most other models work well with `temperature=0.3`; Moonshot/Kimi locks `temperature=1`. Tying the table to the profile rather than to a model name means the same model can be tuned two ways in two profiles, and that **Remove** removes a parameter instead of having it reappear from a shared per-model dict.
+
+Removing *every* row is a distinct case: a profile with no parameters of its own falls back to the provider's recommended defaults, which is what you will see the next time you open Settings.
 
 Providers can ship recommended defaults (e.g., Moonshot ships with `temperature=0.6, top_p=0.95`). Click **Load Defaults** to reset to these values.
+
+> **Upgrading from before profiles:** earlier versions kept a per-model dict
+> at `model_params` in `config.json`, shared by every provider. It is left in
+> place but is no longer read; on first launch the entry for your current
+> model is copied into your profile once.
 
 ### Behavior Section
 
@@ -83,12 +134,44 @@ Dynamic sections (document state, available skills, AGENTS.md) are always append
 
 ### MCP Servers Section
 
-A list of configured Model Context Protocol servers. See [[MCP Integration]] for details.
+This one section covers both directions: the servers FreeCAD AI *connects to*,
+and the server it *runs*. See [[MCP Integration]] for the protocol detail.
 
-- **Add...** -- opens a dialog to add a new MCP server (name, command, args, deferred, enabled).
+**Servers you connect to** — the list at the top:
+
+- **Add...** -- opens a dialog to add a new MCP server (name, command, args, deferred, enabled), or a URL for an HTTP/SSE server.
+- **Edit...** -- change the selected entry.
 - **Remove** -- removes the selected server from the list.
 
 Each server in the list shows its status tags (e.g., `(deferred)`, `(disabled)`).
+
+**The server FreeCAD AI runs** — the fields below the list. All four are read
+when the server starts, so changing them does not reconfigure a server that is
+already running; stop and restart it from the toolbar toggle.
+
+| Field | Description | Default |
+|-------|-------------|---------|
+| **Server host** | Address to bind. Deliberately unrestricted, non-loopback addresses included — the field warns about the exposure rather than pretending a restricted input made it safe. `MCP_HOST` overrides. | `127.0.0.1` |
+| **Server port** | Port to listen on. `MCP_PORT` overrides. | `3000` |
+| **Allowed Host headers** | Comma-separated `Host` headers the server answers to. Empty means loopback-only. Naming hosts here is the deliberate opt-in that makes a non-loopback bind reachable — so list the addresses clients actually dial. `*` is **rejected**, not honoured. `MCP_ALLOWED_HOSTS` overrides. | empty |
+| **Bearer token** | When set, every request must carry `Authorization: Bearer <token>`; a missing or wrong token gets `401` with a `WWW-Authenticate: Bearer` challenge (`403` means the `Host` or `Origin` header was rejected, which no token fixes). Empty leaves the server unauthenticated, as it was before this field existed. Must be ASCII — a non-ASCII token stops the server from starting. **Generate** fills in a fresh random token, **Clear** empties it. `MCP_AUTH_TOKEN` overrides. | empty |
+
+> **The MCP server is unauthenticated by default.** Anything that can reach
+> the address it is bound to can run FreeCAD tools, including arbitrary
+> Python. On the `127.0.0.1` default that means any process on your machine.
+> Set a bearer token before binding anywhere else.
+
+Clients pass the token as a header — for example:
+
+```bash
+claude mcp add --transport http freecad http://127.0.0.1:3000/mcp \
+  -H "Authorization: Bearer <token>"
+```
+
+**Allowed Host headers** was added in v0.23.0-alpha (issue
+[#60](https://github.com/ghbalf/freecad-ai/issues/60)); the **bearer
+token** in the next release (issue
+[#59](https://github.com/ghbalf/freecad-ai/issues/59)).
 
 ### Editor Section
 
@@ -153,7 +236,7 @@ Results appear below the connection status:
 
 Detection results are **persisted in `config.json`** (`vision_detected`, `tools_detected`, `thinking_detected`). You only need to re-test when you change the provider, model, or base URL — the workbench resets these flags automatically when those fields change.
 
-The test temporarily applies whatever values are currently in the dialog (you do not need to save first).
+The test uses whatever values are currently in the dialog — you do not need to save first, and testing a profile that is not the active one cannot leak its endpoint, key or model into the active profile. A few non-connection fields (max output tokens, context window, tool-loop turns, thinking, system prompt) are still applied to the live config for the duration of the test and are not undone by **Cancel** (issue [#76](https://github.com/ghbalf/freecad-ai/issues/76)).
 
 After verifying, click **Save** to persist settings or **Cancel** to discard changes.
 
@@ -178,7 +261,12 @@ The preferences page shows 8 fields — the basics that map cleanly to FreeCAD's
 | Thinking | dropdown | `off` / `on` / `extended` |
 | Enable Tools | checkbox | Disable to force code-generation fallback |
 
-Everything else — MCP servers, skills, hooks, model parameters, system prompt, viewport capture, tool reranking — stays in the AI Settings dialog. Those fields use nested data structures (lists of dicts, base64-encoded dock state) that don't flatten naturally to FreeCAD's `GetInt` / `GetString` / `GetBool` parameter store.
+> **The preferences page has no profile selector.** Provider, Base URL, Model
+> and API Key belong to whichever profile is currently active for chat — the
+> page reads and writes that one. To reach a different profile, or to create
+> one, use the AI Settings dialog.
+
+Everything else — profiles, utility models, MCP servers, skills, hooks, model parameters, system prompt, viewport capture, tool reranking — stays in the AI Settings dialog. Those fields use nested data structures (lists of dicts, base64-encoded dock state) that don't flatten naturally to FreeCAD's `GetInt` / `GetString` / `GetBool` parameter store.
 
 ### How the two UIs stay in sync
 
@@ -196,6 +284,11 @@ The Addon Manager workflow assumes every workbench has an Edit → Preferences e
 ---
 
 ## Provider Setup
+
+Each walkthrough below configures **the profile currently selected** in the
+Settings dialog. To keep more than one connection around, click **New**, name
+it, and configure it the same way — profiles are independent, so a second
+Ollama profile pointing at a remote box does not disturb the local one.
 
 ### Provider Comparison
 
@@ -405,20 +498,28 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
 
 ```json
 {
-  "provider": {
-    "name": "anthropic",
-    "api_key": "sk-ant-...",
-    "base_url": "https://api.anthropic.com",
-    "model": "claude-sonnet-4-6"
+  "profiles": {
+    "claude-work": {
+      "name": "anthropic",
+      "api_key": "sk-ant-...",
+      "base_url": "https://api.anthropic.com",
+      "model": "claude-sonnet-4-6",
+      "params": {"temperature": 1, "max_tokens": 8192}
+    },
+    "ollama-local": {
+      "name": "ollama",
+      "api_key": "",
+      "base_url": "http://localhost:11434/v1",
+      "model": "qwen3-coder-next",
+      "params": {"temperature": 0.6, "top_p": 0.95}
+    }
   },
+  "active_profile": "claude-work",
+  "utility_profiles": {"rerank": "ollama-local"},
+  "provider_keys": {},
   "mode": "plan",
   "max_tokens": 4096,
   "context_window": 20000,
-  "temperature": 0.3,
-  "model_params": {
-    "gemma4:27b": {"temperature": 1.0, "top_p": 0.95, "top_k": 64},
-    "kimi-k2.5": {"temperature": 0.6, "top_p": 0.95}
-  },
   "auto_execute": false,
   "max_retries": 3,
   "enable_tools": true,
@@ -427,6 +528,10 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
   "viewport_capture": "off",
   "viewport_resolution": "medium",
   "mcp_servers": [],
+  "mcp_server_host": "127.0.0.1",
+  "mcp_server_port": 3000,
+  "mcp_server_allowed_hosts": [],
+  "mcp_server_auth_token": "",
   "user_tools_disabled": [],
   "scan_freecad_macros": false,
   "hooks_disabled": [],
@@ -449,15 +554,21 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `provider.name` | string | `"anthropic"` | Provider identifier. One of: `anthropic`, `openai`, `ollama`, `gemini`, `openrouter`, `moonshot`, `deepseek`, `qwen`, `groq`, `mistral`, `together`, `fireworks`, `xai`, `cohere`, `sambanova`, `minimax`, `llama`, `github`, `huggingface`, `zhipu`, `custom`. |
-| `provider.api_key` | string | `""` | API key for the provider. Supports `file:` and `cmd:` prefixes for dynamic tokens (see [Dynamic API Keys](#dynamic-api-keys)). Leave empty for Ollama. |
-| `provider.base_url` | string | `"https://api.anthropic.com"` | API endpoint URL. Auto-filled from provider presets. |
-| `provider.model` | string | `"claude-sonnet-4-6"` | Model name to use for completions. |
+| `profiles` | object | one default | Named connections, keyed by the profile label you chose. Each value is a profile object (below). |
+| `profiles.<label>.name` | string | `"anthropic"` | Vendor identifier. One of: `anthropic`, `openai`, `ollama`, `gemini`, `openrouter`, `moonshot`, `deepseek`, `qwen`, `groq`, `mistral`, `together`, `fireworks`, `xai`, `cohere`, `sambanova`, `minimax`, `llama`, `github`, `huggingface`, `zhipu`, `custom`. |
+| `profiles.<label>.api_key` | string | `""` | API key for this profile. Supports `file:` and `cmd:` prefixes for dynamic tokens (see [Dynamic API Keys](#dynamic-api-keys)). Leave empty for Ollama, or to fall back to `provider_keys`. |
+| `profiles.<label>.base_url` | string | `"https://api.anthropic.com"` | API endpoint URL. Auto-filled from provider presets. Every request URL is built from it, so an empty value cannot work. |
+| `profiles.<label>.model` | string | `"claude-sonnet-4-6"` | Model name to use for completions. |
+| `profiles.<label>.params` | object | `{}` | Sampling parameters sent with each request for this profile (e.g. `{"temperature": 1.0, "top_p": 0.95}`). Empty means the provider's recommended defaults. |
+| `active_profile` | string | first profile | Label of the profile chat uses. A label that names no profile falls back to the first one rather than raising. |
+| `utility_profiles` | object | `{}` | Maps a utility to a profile label. Keys: `compaction`, `skill_eval`, `tool_optimize`, `rerank`. A missing key means "inherit the active profile", so only real overrides are stored. |
+| `provider_keys` | object | `{}` | Vendor-wide default API keys, keyed by vendor name, used when a profile's own `api_key` is empty. Hand-written only — nothing in the GUI writes here. |
+| `provider` | object | mirror | **Legacy, write-only.** Still written on save so that downgrading to a pre-profiles version restores your connection instead of a blank dialog. It is ignored on load whenever `profiles` is present, so hand-editing it does nothing. Scheduled for removal one release after profiles ship. |
 | `mode` | string | `"plan"` | Operating mode. `"plan"` shows generated code for review before execution. `"act"` executes tool calls directly (with optional confirmation dialog). |
 | `max_tokens` | integer | `4096` | Maximum output tokens per LLM response. Does not affect context window size. Range: 256--262,144. |
 | `context_window` | integer | `20000` | Context window size in tokens. Conversation is automatically compacted when it exceeds this limit. Set to model's limit or lower to control costs. Range: 4,000--1,000,000. |
-| `temperature` | float | `0.3` | Default sampling temperature. Used when no model-specific params are set. Range: 0.0--2.0. |
-| `model_params` | object | `{}` | Per-model sampling parameters, keyed by model name. Each value is a dict of parameter names to values (e.g., `{"temperature": 1.0, "top_p": 0.95}`). See Model Parameters Section above. |
+| `temperature` | float | `0.3` | **Legacy.** Default sampling temperature, superseded by a profile's `params`. Range: 0.0--2.0. |
+| `model_params` | object | `{}` | **Legacy, unread.** Per-model sampling parameters from before profiles, keyed by model name. Left in place on upgrade but no longer consulted; the entry for your current model is copied into your profile once. Sampling parameters now live in `profiles.<label>.params`. |
 | `auto_execute` | boolean | `false` | When `true` and mode is `"act"`, tool calls execute without a confirmation dialog. |
 | `max_retries` | integer | `3` | Number of times to retry a failed tool call before giving up. |
 | `execution_timeout` | integer | `30` | Wall-clock budget (seconds) for executing a single generated code block, applied to both the sandbox pre-check and live execution. Raise it for heavy geometry operations on large/detailed models (e.g. scaling). Range: 5--600. |
@@ -466,7 +577,11 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
 | `strip_thinking_history` | boolean or null | `null` | Whether to strip thinking/reasoning content from conversation history. `null` = auto-detect by model name (Gemma strips), `true` = always strip, `false` = never strip. See Strip Thinking History below. |
 | `viewport_capture` | string | `"off"` | Auto-capture viewport screenshots. `"off"` = disabled. `"every_message"` = attach screenshot with every message. `"after_changes"` = attach after tool calls modify the document. Can be overridden per-session via the Capture button. |
 | `viewport_resolution` | string | `"medium"` | Resolution preset for viewport screenshots. `"low"` = 400x300. `"medium"` = 800x600. `"high"` = 1600x1200. |
-| `mcp_servers` | array | `[]` | List of MCP server configurations. See MCP Servers below. |
+| `mcp_servers` | array | `[]` | List of MCP servers to connect *to*. See MCP Servers below. |
+| `mcp_server_host` | string | `"127.0.0.1"` | Address the built-in MCP server binds to. Non-loopback values are permitted and unguarded — set a bearer token first. `MCP_HOST` overrides. |
+| `mcp_server_port` | integer | `3000` | Port the built-in MCP server listens on. `MCP_PORT` overrides. |
+| `mcp_server_allowed_hosts` | array of strings | `[]` | `Host` headers the server answers to. Empty = loopback only. `"*"` is rejected at start-up, not honoured. `MCP_ALLOWED_HOSTS` overrides. |
+| `mcp_server_auth_token` | string | `""` | Bearer token required on every MCP request. Empty leaves the server unauthenticated. Must be ASCII — a non-ASCII token fails at start-up rather than on every request. `MCP_AUTH_TOKEN` overrides. |
 | `user_tools_disabled` | array of strings | `[]` | Filenames of user tool files to skip when loading (e.g., `["broken_tool.py"]`). |
 | `scan_freecad_macros` | boolean | `false` | Also scan FreeCAD's macro directory (`~/.config/FreeCAD/Macro/`) for compatible tool functions. |
 | `hooks_disabled` | array of strings | `[]` | Hook directory names to skip when loading (e.g., `["log-tool-calls"]`). |
@@ -918,10 +1033,12 @@ With a cron job like:
 
 ## Security Notes
 
-- **API keys are stored in plaintext** in `config.json`. When using `file:` or `cmd:` prefixes, only the prefix string is stored — the actual token is resolved at runtime. Protect your config file and token files with appropriate file permissions (`chmod 600`).
+- **API keys are stored in plaintext** in `config.json` — one per profile under `profiles.<label>.api_key`, plus any vendor-wide defaults you hand-wrote into `provider_keys`. When using `file:` or `cmd:` prefixes, only the prefix string is stored — the actual token is resolved at runtime. Protect your config file and token files with appropriate file permissions (`chmod 600`).
+- **Rotating a leaked key:** clearing the API Key field and saving clears it. Versions before profiles also copied the key into a second per-vendor slot the dialog could not reach, so a key cleared there stayed on disk and kept being sent. If you cleared a key on an older version, check `provider_keys` in `config.json` by hand.
 - **`cmd:` runs shell commands** as your user. Only use commands you trust.
 - **Auto-execute mode** lets the LLM run arbitrary Python code in your FreeCAD session without confirmation. Use with caution, especially with cloud providers.
 - **MCP servers** are spawned as child processes. Only configure servers you trust.
+- **The MCP server FreeCAD AI runs is unauthenticated by default**, and its tools include arbitrary Python execution. Set a bearer token in the MCP Servers section before binding it to anything other than `127.0.0.1`. See [MCP Servers Section](#mcp-servers-section).
 
 ---
 

@@ -77,7 +77,8 @@ If you changed the Ollama host/port, update it in FreeCAD AI settings to match.
 Your API key is wrong, expired, or missing. Fix it in settings:
 
 1. Open settings (gear icon)
-2. Select your provider (Anthropic, OpenAI, etc.)
+2. Pick the profile you chat with in the **Profile** dropdown -- the key
+   belongs to that profile, so fixing it in another one changes nothing
 3. Re-enter or paste your API key
 4. Click Save
 
@@ -195,6 +196,15 @@ FreeCAD 1.0 uses the property name `Midplane`, not `Symmetric`. This is fixed in
    FreeCAD prints a banner to stdout before Python starts, which corrupts the JSON-RPC stream. The wrapper redirects stdout to stderr and uses fd 3 for clean protocol communication.
 
 4. **Check the log.** Look for connection errors in the FreeCAD Python console.
+
+5. **`401` or `403` when dialling FreeCAD over HTTP.** These come from the
+   workbench's own server, not from your client. `401` (with a
+   `WWW-Authenticate: Bearer` header) means a bearer token is configured and
+   the client is not presenting it -- add
+   `-H "Authorization: Bearer <token>"`. `403` means the `Host` header the
+   client dialled is not in **Allowed Host headers**. Both settings are read
+   when the server starts, so restart it after changing them. See
+   [MCP Integration](MCP-Integration#httpsse-mode-watch-freecad-update-live).
 
 ### MCP tools do not appear
 
