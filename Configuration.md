@@ -37,6 +37,7 @@ cheap model can sit beside an expensive one.
 | **API Key** | This profile's key. Can also be `file:/path/to/token` (re-read each call) or `cmd:command` (run command, use stdout). Leave empty for Ollama, or to fall back to a vendor-wide default key (see below). See [Dynamic API Keys](#dynamic-api-keys). |
 | **Base URL** | The API endpoint. Auto-filled from the provider preset and freely overridable. Leaving it empty is not usable — every request URL is built from it — so saving asks for confirmation and names the profiles concerned. |
 | **Model** | The model name to use. Auto-filled with the provider's recommended default. |
+| **Vision** | Whether *this profile's* model can process images natively. Auto-detected by **Test Connection**, or ticked by hand. A **Reset** button appears once you override it, returning to the detected value. See [Vision Routing](#vision-routing). |
 
 Nothing you edit here reaches `config.json` until you press **Save**. Adding,
 renaming, deleting and editing profiles all happen on a working copy, so
@@ -119,7 +120,6 @@ Providers can ship recommended defaults (e.g., Moonshot ships with `temperature=
 | **Strip thinking from conversation history** | Tristate checkbox that controls whether thinking/reasoning content is removed from previous turns before sending to the API. See Strip Thinking History below. | Auto-detect |
 | **Viewport capture** | Automatically attach viewport screenshots to chat messages. `Off` = disabled, `Every Message` = always, `After Changes` = only when tools modify the document. | Off |
 | **Capture resolution** | Resolution preset for viewport screenshots: `Low` (400x300), `Medium` (800x600), `High` (1600x1200). | Medium |
-| **Model supports vision** | Whether the LLM can process images natively. Auto-detected via Test Connection probe, or set manually. See Vision Routing below. | Not tested |
 
 ### System Prompt Section
 
@@ -234,7 +234,9 @@ Results appear below the connection status:
 - **"Vision: supported"** / **"Vision: not supported"** -- whether the model can process images natively. If unsupported and an MCP server provides a `describe_image` tool, images will be auto-described via that tool instead.
 - **"Capabilities: tools: yes, thinking: no"** (Ollama only) -- shows whether the specific model supports OpenAI-style tool calling and reasoning chains. The `enable_tools` setting is gated on this — Ollama models that lack tool support (e.g., embedding or reranker models accidentally selected as the main model) will not have tool schemas sent to them.
 
-Detection results are **persisted in `config.json`** (`vision_detected`, `tools_detected`, `thinking_detected`). You only need to re-test when you change the provider, model, or base URL — the workbench resets these flags automatically when those fields change.
+Detection results belong to **the profile that was probed** — Test Connection tests whichever profile is open in the dialog, which need not be the active one — and are stored under `profiles.<label>` in `config.json` as `vision_detected`, `tools_detected` and `thinking_detected`. Like every other profile field they reach disk when you press **Save**, not the moment the probe returns.
+
+You only need to re-test a profile when you change its provider or model: editing either clears that profile's detection automatically, and leaves every other profile's alone.
 
 The test uses whatever values are currently in the dialog — you do not need to save first, and testing a profile that is not the active one cannot leak its endpoint, key or model into the active profile. A few non-connection fields (max output tokens, context window, tool-loop turns, thinking, system prompt) are still applied to the live config for the duration of the test and are not undone by **Cancel** (issue [#76](https://github.com/ghbalf/freecad-ai/issues/76)).
 
@@ -511,7 +513,11 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
       "api_key": "",
       "base_url": "http://localhost:11434/v1",
       "model": "qwen3-coder-next",
-      "params": {"temperature": 0.6, "top_p": 0.95}
+      "params": {"temperature": 0.6, "top_p": 0.95},
+      "vision_detected": false,
+      "vision_override": null,
+      "tools_detected": true,
+      "thinking_detected": false
     }
   },
   "active_profile": "claude-work",
@@ -560,6 +566,10 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
 | `profiles.<label>.base_url` | string | `"https://api.anthropic.com"` | API endpoint URL. Auto-filled from provider presets. Every request URL is built from it, so an empty value cannot work. |
 | `profiles.<label>.model` | string | `"claude-sonnet-4-6"` | Model name to use for completions. |
 | `profiles.<label>.params` | object | `{}` | Sampling parameters sent with each request for this profile (e.g. `{"temperature": 1.0, "top_p": 0.95}`). Empty means the provider's recommended defaults. |
+| `profiles.<label>.vision_detected` | boolean or null | `null` | Result of this profile's vision probe. `null` = not tested. Set by Test Connection, cleared when the profile's provider or model changes. |
+| `profiles.<label>.vision_override` | boolean or null | `null` | Manual override for this profile, set by the **Vision** checkbox. Takes precedence over `vision_detected`, and survives a provider or model change. |
+| `profiles.<label>.tools_detected` | boolean or null | `null` | Result of this profile's tool-calling probe (Ollama `/api/show` only). When set, it overrides the provider's static capability flag for `supports_tools`. |
+| `profiles.<label>.thinking_detected` | boolean or null | `null` | Result of this profile's thinking probe (Ollama only). Informational; thinking mode is configured by the `thinking` field. |
 | `active_profile` | string | first profile | Label of the profile chat uses. A label that names no profile falls back to the first one rather than raising. |
 | `utility_profiles` | object | `{}` | Maps a utility to a profile label. Keys: `compaction`, `skill_eval`, `tool_optimize`, `rerank`. A missing key means "inherit the active profile", so only real overrides are stored. |
 | `provider_keys` | object | `{}` | Vendor-wide default API keys, keyed by vendor name, used when a profile's own `api_key` is empty. Hand-written only — nothing in the GUI writes here. |
@@ -591,10 +601,7 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
 | `max_session_logs` | integer | `0` | Count cap on session logs in `<FreeCADAI dir>/logs/`. `0` = keep all. Combined with `max_retention_age_days` the same way. JSON-only (no GUI). |
 | `max_retention_age_days` | integer | `0` | Age cap (days) shared by saved conversations, session logs, and recovery backups. Files older than this are pruned. `0` = no age limit. JSON-only (no GUI). |
 | `max_backups` | integer | `0` | Count cap on the pre-execution recovery snapshots in `<FreeCADAI dir>/backups/` (written by `execute_code`'s auto-save). `0` = keep all; growth is naturally bounded since each document reuses one file. Recommended `50` for a hard cap. Also honours `max_retention_age_days`. JSON-only (no GUI). |
-| `vision_detected` | boolean or null | `null` | Result of the vision probe. `null` = not tested, `true` = vision supported, `false` = vision not supported. Set automatically by Test Connection. |
-| `vision_override` | boolean or null | `null` | Manual override for vision support. When set, takes precedence over `vision_detected`. Set via the "Model supports vision" checkbox in Settings. |
-| `tools_detected` | boolean or null | `null` | Result of the tool-calling probe. `null` = not tested or non-Ollama provider, `true`/`false` = detected via Ollama `/api/show`. When `true` or `false`, this overrides the provider's static capability flag for `supports_tools`. |
-| `thinking_detected` | boolean or null | `null` | Result of the thinking probe. `null` = not tested or non-Ollama provider, `true`/`false` = detected via Ollama `/api/show`. Informational; thinking mode is still configured via the `thinking` field. |
+| `vision_detected`, `vision_override`, `tools_detected`, `thinking_detected` | boolean or null | `null` | **Legacy, write-only.** Capabilities now live on the profile they were detected on (above). These four are still written on save, mirroring the active profile, so downgrading to an earlier version finds them where it expects. On upgrade they are adopted by the active profile once — never by another profile, since what a probe found about your chat model says nothing about a reranking one. Scheduled for removal one release after profiles ship. |
 | `chat_dock_geometry` | array or null | `null` | Saved chat dock window geometry (FreeCAD main-window byte array, base64-encoded). Restored automatically on workbench activation. Reset by closing/reopening the dock. |
 | `chat_dock_mw_state` | string or null | `null` | Saved FreeCAD main-window state (dock area, tab positions, base64-encoded). Used together with `chat_dock_geometry` to restore tabification across sessions. |
 
@@ -682,9 +689,9 @@ Vision support is detected automatically when you click **Test Connection** in S
 
 > **Probe image size note (v0.11.1+):** the OCR probe was bumped from 64×32 / 16pt to 128×64 / 32pt because some vision-capable Ollama models (notably `qwen3-vl:32b`) had a preprocessing cliff at the smaller size: the image was rejected before inference, producing a false "vision not supported" result. The larger probe gives 4× area headroom and works across the models tested. The Ollama `/api/show` path bypasses this entirely.
 
-You can also manually set vision support via the **"Model supports vision"** checkbox in the Behavior section of Settings. A **Reset** button appears when you have set a manual override, allowing you to return to the auto-detected value.
+You can also set vision support by hand with the **Vision** checkbox in the **LLM Provider** section of Settings, beside the model it describes. A **Reset** button appears once you have overridden it, returning you to the auto-detected value.
 
-Vision detection resets when you change the provider or model (since different models have different capabilities). The manual override is preserved across provider/model changes.
+Both the detection and the override belong to **one profile**. Test Connection probes whichever profile is open in the dialog, so verifying a new reranking or utility profile cannot change what the workbench believes about your chat model. Changing a profile's provider or model clears that profile's detection — different models have different capabilities — while a manual override is preserved across the change.
 
 ### Tool calling and thinking detection (Ollama)
 
