@@ -767,6 +767,16 @@ front of the request byte-identical between turns:
    end of your most recent message instead. The model is shown exactly the same
    text; only its position changes. Nothing is added to the conversation as a
    new message, so the role sequence your provider sees is unchanged.
+
+   Each turn keeps the snapshot it was sent with, permanently. That is what
+   makes the prefix match work: a message that has already been sent has to
+   render the same bytes every time the conversation is re-sent, and a single
+   live block appended to whichever message is currently last would rewrite
+   earlier turns on every send — breaking the match at the *first* message,
+   which is the worst place it can break. The visible consequence is that a
+   long conversation carries one snapshot per turn instead of one live one.
+   They are labelled as the state at the time of that message, and the newest
+   one always sits closest to the model's answer.
 2. On Anthropic, a `cache_control: {"type": "ephemeral"}` breakpoint is placed
    on the system prompt. Anthropic caches in a fixed order — tools, then
    system, then messages — and a breakpoint covers everything up to and
@@ -795,6 +805,9 @@ sitting flat.
   itself. An Anthropic cache *write* costs 1.25x a normal read; Plan mode sends
   no tools and is often a single request, so marking it there would have made
   Plan mode more expensive, not less.
+- **Compaction resets the cache.** When a long conversation is summarised,
+  the history it replaces is gone, so the prefix necessarily changes and the
+  next request pays full price once before settling again.
 - **Utility models never cache.** The four utility jobs — reranking, context
   compaction, skill evaluation and tool optimization — send a different prompt
   every call, so a cache write there would be paid for and never read back.
