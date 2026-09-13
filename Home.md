@@ -19,7 +19,7 @@ FreeCAD AI is a workbench that adds an AI chat assistant to [FreeCAD](https://ww
 - **Thinking mode** -- enable LLM reasoning chains (Off / On / Extended) for complex multi-step tasks
 - **Context compacting** -- automatically summarizes older messages when approaching context limits, with configurable context window size
 - **Session resume** -- conversations auto-save; reload any of the last 20 sessions
-- **20+ LLM providers** -- Ollama, Anthropic, OpenAI, Gemini, OpenRouter, and 15 more (see table below), plus any OpenAI-compatible endpoint
+- **21+ LLM providers** -- Ollama, Anthropic, OpenAI, Gemini, OpenRouter, Cloudflare Workers AI, and 15 more (see table below), plus any OpenAI-compatible endpoint
 - **Connection profiles** -- keep several named connections side by side, each with its own key, model and sampling parameters; switch the chat model without retyping anything, and point context compaction, skill evaluation, tool optimisation and tool reranking at a cheaper profile
 - **Dark mode** -- chat widget automatically adapts to FreeCAD's light/dark theme (theme changes require FreeCAD restart)
 - **Vision routing** -- auto-detects LLM vision capability via Ollama `/api/show` (authoritative) or OCR probe (other providers); non-vision models use MCP fallback. Ollama also reports `tools` and `thinking` capabilities, gating tool-call sends on per-model support
@@ -49,6 +49,7 @@ Requires FreeCAD 1.0+ and an LLM provider (local Ollama or a cloud API key).
 | OpenAI | Yes | GPT models |
 | Gemini | Yes | Google AI via OpenAI-compatible endpoint |
 | OpenRouter | Yes | Multi-provider gateway |
+| Cloudflare Workers AI | Yes | Per-account endpoint -- replace `{ACCOUNT_ID}` in the Base URL with your Cloudflare account ID |
 | Moonshot | Yes | Kimi models (temperature locked) |
 | DeepSeek | Yes | DeepSeek-V3 |
 | Qwen | Yes | Alibaba DashScope (international) |

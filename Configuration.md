@@ -301,6 +301,7 @@ Ollama profile pointing at a remote box does not disturb the local one.
 | OpenAI | Yes | `gpt-4o` | Yes | Wide model selection |
 | Gemini | Yes | `gemini-2.0-flash` | Yes | Google AI, generous free tier |
 | OpenRouter | Yes | `anthropic/claude-sonnet-4-6` | Yes | Multi-provider gateway, pay-per-token |
+| Cloudflare Workers AI | Yes | `@cf/moonshotai/kimi-k2.7-code` | Yes | Per-account endpoint. You must fill in your account ID -- see below. |
 | Moonshot | Yes | `kimi-k2.5` | Yes | Kimi models. Default params pre-configured. |
 | DeepSeek | Yes | `deepseek-chat` | Yes | DeepSeek-V3 |
 | Qwen | Yes | `qwen-plus` | Yes | Alibaba DashScope (international endpoint) |
@@ -403,6 +404,24 @@ Gemini uses an OpenAI-compatible endpoint provided by Google, so no special hand
 4. Click **Test Connection**, then **Save**.
 
 Model names on OpenRouter use the `provider/model` format. Browse the [model list](https://openrouter.ai/models) to find alternatives.
+
+### Cloudflare Workers AI
+
+[Workers AI](https://developers.cloudflare.com/workers-ai/) runs open models on Cloudflare's edge network. Unlike every other provider here, **its endpoint is per-account**, so the Base URL that ships with the preset is incomplete until you fill in your own account ID.
+
+1. Go to the [Cloudflare dashboard](https://dash.cloudflare.com/) and create an account if you do not have one.
+2. Copy your **Account ID** -- it is in the URL of your dashboard (`dash.cloudflare.com/<account-id>`) and on the right-hand sidebar of the Workers & Pages overview.
+3. Create an API token with the **Workers AI** permission under **My Profile -> API Tokens**.
+4. In FreeCAD AI settings:
+   - **Provider**: Cloudflare Workers AI
+   - **API Key**: paste your Workers AI token
+   - **Base URL**: `https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1` -- **replace `{ACCOUNT_ID}` with the account ID from step 2**, braces included
+   - **Model**: `@cf/moonshotai/kimi-k2.7-code` (default) or any model from the [Workers AI catalog](https://developers.cloudflare.com/workers-ai/models/)
+5. Click **Test Connection**, then **Save**.
+
+If you leave `{ACCOUNT_ID}` in place, the dialog warns you when you press OK and names the profile. Saving anyway is allowed, but requests from that profile fail with a `404` rather than a useful message, because the literal braces are sent as part of the request path.
+
+Model names on Workers AI are prefixed with `@cf/`. Not every model in the catalog supports tool calling; the default is one that does, which matters because Act mode needs it.
 
 ### Custom (Any OpenAI-Compatible Endpoint)
 
