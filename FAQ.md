@@ -225,6 +225,33 @@ Several factors affect response time:
 - **Context length.** As the conversation grows, each request processes more tokens. Context compacting triggers automatically at approximately 20,000 tokens when the conversation has more than 6 messages. This is normal.
 - **Tool execution.** Some tools (especially `execute_code` with complex scripts) take time in FreeCAD itself, not just the LLM.
 
+### My API bill is higher than I expect
+
+Every turn re-sends the whole conversation *plus* the tool list (~12,500
+tokens), so a long Act session is dominated by the repeated part, not by what
+you type. Most providers discount a prompt whose opening they have already
+seen, but they match it as a prefix — from the first token, stopping at the
+first byte that differs — so anything volatile near the front cancels the
+discount for everything behind it.
+
+Two settings under **Settings → Behavior** deal with this, both off by default:
+
+1. **Log token usage to the Report view** — measure first. Each reply then
+   prints its prompt and completion token counts and the share of the prompt
+   that was served from cache.
+2. **Optimize prompt for caching** — moves the volatile document state to the
+   end of the request so the opening stays identical between turns. Note that
+   this may change the assistant's replies, since the model sees the same
+   information in a different position.
+
+See [Prompt Caching](Configuration#prompt-caching) in [[Configuration]] for the
+full explanation, the caveats, and which providers it helps.
+
+Other things that move the needle: a smaller `context_window` compacts sooner,
+[[Tool Reranking]] shrinks the tool list (but varies it per message, which
+itself limits caching), and turning off tools entirely in Plan mode removes the
+tool list from the request.
+
 ### Chat messages disappear
 
 This was a known bug where the chat display wiped on a final-turn LLM error. It is fixed in the latest version. If you see this:

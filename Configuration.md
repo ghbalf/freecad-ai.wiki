@@ -120,6 +120,8 @@ Providers can ship recommended defaults (e.g., Moonshot ships with `temperature=
 | **Strip thinking from conversation history** | Tristate checkbox that controls whether thinking/reasoning content is removed from previous turns before sending to the API. See Strip Thinking History below. | Auto-detect |
 | **Viewport capture** | Automatically attach viewport screenshots to chat messages. `Off` = disabled, `Every Message` = always, `After Changes` = only when tools modify the document. | Off |
 | **Capture resolution** | Resolution preset for viewport screenshots: `Low` (400x300), `Medium` (800x600), `High` (1600x1200). | Medium |
+| **Optimize prompt for caching (may change replies)** | Rearranges the prompt so providers can serve most of it from their cache, which costs less. **Changes where the model sees your document state, so it may change the assistant's replies.** See [Prompt Caching](#prompt-caching) below before enabling. Added by issue [#47](https://github.com/ghbalf/freecad-ai/issues/47). | Off |
+| **Log token usage to the Report view** | Prints one line per reply with the prompt and completion token counts and the share of the prompt that was served from cache. Turn this on first to measure what you pay now. See [Prompt Caching](#prompt-caching). | Off |
 
 ### System Prompt Section
 
@@ -566,6 +568,8 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
   "max_retention_age_days": 0,
   "max_backups": 0,
   "system_prompt_override": "",
+  "optimize_prompt_caching": false,
+  "log_token_usage": false,
   "vision_detected": null,
   "vision_override": null,
   "tools_detected": null,
@@ -616,6 +620,8 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
 | `hooks_disabled` | array of strings | `[]` | Hook directory names to skip when loading (e.g., `["log-tool-calls"]`). |
 | `use_external_editor` | boolean | `false` | When `true`, the **Edit...** and **New...** buttons in Settings > Hooks and Settings > User Tools open files via the OS file association (xdg-open / Launch Services). When `false` (default), files open in FreeCAD's docked Python editor — which requires closing the Settings dialog first (Save / Discard / Cancel prompt) since the editor is an MDI sub-window of the main window. See [Editor Section](#editor-section). |
 | `system_prompt_override` | string | `""` | Custom system prompt text. When non-empty, replaces the default static instructions. Dynamic sections (document state, skills, AGENTS.md) are still appended. Empty = use default. |
+| `optimize_prompt_caching` | boolean | `false` | Arrange the prompt for provider-side prefix caching: the live document state moves out of the system prompt and onto the end of the last user message, and on Anthropic an `ephemeral` cache breakpoint is placed so it covers the tool list. `false` keeps the previous layout. **May change the assistant's replies** — see [Prompt Caching](#prompt-caching). |
+| `log_token_usage` | boolean | `false` | Log one token-accounting line per reply to the Report view and the log. On OpenAI-style providers this also adds `stream_options.include_usage` to streaming requests, without which those providers report no counts at all. |
 | `max_saved_conversations` | integer | `0` | Count cap on saved conversations in `<FreeCADAI dir>/conversations/`. `0` = keep all. A file survives only if it's within the newest N **and** younger than `max_retention_age_days`. JSON-only (no GUI). |
 | `max_session_logs` | integer | `0` | Count cap on session logs in `<FreeCADAI dir>/logs/`. `0` = keep all. Combined with `max_retention_age_days` the same way. JSON-only (no GUI). |
 | `max_retention_age_days` | integer | `0` | Age cap (days) shared by saved conversations, session logs, and recovery backups. Files older than this are pruned. `0` = no age limit. JSON-only (no GUI). |
@@ -692,6 +698,103 @@ The **"Strip thinking from conversation history"** checkbox in Settings is a tri
 - For most models, the default auto-detect works correctly.
 
 **Technical detail:** When stripping is active, the `reasoning_content` field is removed from assistant messages in the conversation history before sending to the API. The thinking content is still displayed in the chat UI — only the API payload is affected.
+
+---
+
+## Prompt Caching
+
+*Added by issue [#47](https://github.com/ghbalf/freecad-ai/issues/47).*
+
+Most providers charge less for a prompt whose opening they have already seen.
+The catch is what "already seen" means: the match is a **prefix**. The provider
+compares your request against the cached one from the very first token and
+stops at the first byte that differs. Everything from that byte onward is
+billed at full price, however identical it is.
+
+Before this change the workbench put the live document state — your object
+tree, the active Body, the current selection — at the *top* of the system
+prompt, ahead of the instructions, the skill list and the ~12.5k-token tool
+list. Every feature the assistant added changed that opening, so on the next
+turn nothing behind it could be reused. On providers that cache automatically
+and at no cost (OpenAI, DeepSeek, and most OpenAI-compatible endpoints) this
+gave away a discount you already qualified for, and since nothing read the
+`usage` counters back, it did so invisibly.
+
+Two checkboxes in **Settings → Behavior** address this. Both are **off by
+default**: an existing install behaves after the upgrade exactly as it did
+before.
+
+### Log token usage to the Report view
+
+Config key: `log_token_usage`. Prints one line per reply, for example:
+
+```
+[FreeCAD AI] tokens: prompt=14204 (cache read 12900 = 91%, written 0), completion=318
+```
+
+Use it to measure before you change anything. Turn it on, have a normal
+multi-turn conversation, and look at the cache-read share; then enable the
+caching option and run a comparable conversation.
+
+Two caveats:
+
+- On OpenAI-style providers a streaming response carries **no** usage counters
+  unless the request asks for them, so switching this on adds
+  `stream_options: {"include_usage": true}` to streaming requests. A small
+  number of unusual proxies reject unknown fields; if yours 400s, turn this
+  back off. Anthropic reports usage unasked, so nothing is added there.
+- The two API styles count differently — Anthropic's `input_tokens` *excludes*
+  cached tokens while OpenAI's `prompt_tokens` *includes* them. The logged
+  percentage accounts for this, so the figure means the same thing on both.
+
+### Optimize prompt for caching
+
+Config key: `optimize_prompt_caching`. Two changes, both aimed at keeping the
+front of the request byte-identical between turns:
+
+1. The document state is removed from the system prompt and appended to the
+   end of your most recent message instead. The model is shown exactly the same
+   text; only its position changes. Nothing is added to the conversation as a
+   new message, so the role sequence your provider sees is unchanged.
+2. On Anthropic, a `cache_control: {"type": "ephemeral"}` breakpoint is placed
+   on the system prompt. Anthropic caches in a fixed order — tools, then
+   system, then messages — and a breakpoint covers everything up to and
+   including the block it sits on, so this single mark also covers the tool
+   list behind it.
+
+How much this saves depends on your conversation, but the tool list alone is
+around 12,500 tokens and is byte-identical on every turn: with a stable prefix
+it becomes cacheable instead of being billed in full each time. Use the usage
+log above to see what it actually does for your setup.
+
+> ⚠️ **This may change the assistant's replies.** The model is shown the same
+> information, but in a different position, and models are demonstrably
+> sensitive to where information sits in a prompt. That is the whole reason it
+> is off by default rather than simply switched on for everyone. If your
+> answers get worse after enabling it, turn it back off — and please
+> [open an issue](https://github.com/ghbalf/freecad-ai/issues), because that
+> outcome is worth knowing about.
+
+### Scope and limits
+
+- **The Anthropic breakpoint is only emitted in Act mode**, where tools are
+  sent and the same prefix is re-sent on every tool turn, so the write pays for
+  itself. An Anthropic cache *write* costs 1.25x a normal read; Plan mode sends
+  no tools and is often a single request, so marking it there would have made
+  Plan mode more expensive, not less.
+- **Utility models never cache.** The four utility jobs — reranking, context
+  compaction, skill evaluation and tool optimization — send a different prompt
+  every call, so a cache write there would be paid for and never read back.
+  They are excluded regardless of the setting.
+- **Providers with an explicit cache-creation API** — Moonshot and Google among
+  them — use a separate mechanism (create a cache object, then reference it by
+  id) that an inline marker cannot reach. They are unaffected by the second
+  half of this feature; the first half, the stable prefix, still helps any
+  provider that caches implicitly.
+- **[Tool reranking](#tool-reranking)**, if you have enabled it, varies the
+  tool list from message to message. That is a change near the front of the
+  request, and it will limit how much can be cached whatever these settings
+  say.
 
 ---
 
