@@ -620,7 +620,7 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
 | `hooks_disabled` | array of strings | `[]` | Hook directory names to skip when loading (e.g., `["log-tool-calls"]`). |
 | `use_external_editor` | boolean | `false` | When `true`, the **Edit...** and **New...** buttons in Settings > Hooks and Settings > User Tools open files via the OS file association (xdg-open / Launch Services). When `false` (default), files open in FreeCAD's docked Python editor — which requires closing the Settings dialog first (Save / Discard / Cancel prompt) since the editor is an MDI sub-window of the main window. See [Editor Section](#editor-section). |
 | `system_prompt_override` | string | `""` | Custom system prompt text. When non-empty, replaces the default static instructions. Dynamic sections (document state, skills, AGENTS.md) are still appended. Empty = use default. |
-| `optimize_prompt_caching` | boolean | `false` | Arrange the prompt for provider-side prefix caching: the live document state moves out of the system prompt and onto the end of the last user message, and on Anthropic an `ephemeral` cache breakpoint is placed so it covers the tool list. `false` keeps the previous layout. **May change the assistant's replies** — see [Prompt Caching](#prompt-caching). |
+| `optimize_prompt_caching` | boolean | `false` | Arrange the prompt for provider-side prefix caching: the live document state moves out of the system prompt and onto the end of the last user message, on Anthropic an `ephemeral` cache breakpoint is placed so it covers the tool list, and on Moonshot and OpenAI the request carries a `prompt_cache_key` so follow-ups are routed back to the cache they filled. `false` keeps the previous layout. **May change the assistant's replies** — see [Prompt Caching](#prompt-caching). |
 | `log_token_usage` | boolean | `false` | Log one token-accounting line per reply to the Report view and the log. On OpenAI-style providers this also adds `stream_options.include_usage` to streaming requests, without which those providers report no counts at all. |
 | `max_saved_conversations` | integer | `0` | Count cap on saved conversations in `<FreeCADAI dir>/conversations/`. `0` = keep all. A file survives only if it's within the newest N **and** younger than `max_retention_age_days`. JSON-only (no GUI). |
 | `max_session_logs` | integer | `0` | Count cap on session logs in `<FreeCADAI dir>/logs/`. `0` = keep all. Combined with `max_retention_age_days` the same way. JSON-only (no GUI). |
@@ -795,6 +795,16 @@ front of the request byte-identical between turns:
    system, then messages — and a breakpoint covers everything up to and
    including the block it sits on, so this single mark also covers the tool
    list behind it.
+4. On Moonshot and OpenAI the request carries a `prompt_cache_key`, set to the
+   conversation's own id. Both vendors document the field and both recommend
+   one value per conversation, because a prefix cache lives on whichever
+   backend machine served the earlier request: without the hint a follow-up can
+   be balanced onto a machine that holds none of it and pay full price despite
+   a byte-perfect prefix. The id is the one that names your saved session, so
+   resuming a conversation asks for the machine it was using before. Nothing is
+   sent to other OpenAI-*compatible* endpoints -- they are proxies of varying
+   strictness, and an unfamiliar field is a plausible way to earn a 400 -- and
+   a `prompt_cache_key` you set yourself in Model Parameters is left alone.
 
 What this recovers is the system prompt and the conversation history — the
 parts that grow as you work. On a provider that caches implicitly the tool list
@@ -823,6 +833,13 @@ own. Your provider's block size, if it has one, may differ.
 
 ### Scope and limits
 
+- **The routing key is a hint, not a guarantee.** OpenAI say as much
+  explicitly: it raises the chance of landing on the same machine, and
+  scheduling is still load-balanced. The workbench keeps one key for the life
+  of a conversation, including across a context compaction — where the history
+  is summarised and the prefix genuinely changes, so there is an argument for
+  starting a new one. Which is better is
+  [an open question with Moonshot](https://forum.moonshot.ai/t/does-thinking-keep-decide-whether-historical-reasoning-content-counts-toward-the-prefix-cache-on-kimi-k2-6-and-later/602).
 - **The Anthropic breakpoint is only emitted in Act mode**, where tools are
   sent and the same prefix is re-sent on every tool turn, so the write pays for
   itself. An Anthropic cache *write* costs 1.25x a normal read; Plan mode sends
