@@ -712,13 +712,22 @@ stops at the first byte that differs. Everything from that byte onward is
 billed at full price, however identical it is.
 
 Before this change the workbench put the live document state — your object
-tree, the active Body, the current selection — at the *top* of the system
-prompt, ahead of the instructions, the skill list and the ~12.5k-token tool
-list. Every feature the assistant added changed that opening, so on the next
-turn nothing behind it could be reused. On providers that cache automatically
-and at no cost (OpenAI, DeepSeek, and most OpenAI-compatible endpoints) this
-gave away a discount you already qualified for, and since nothing read the
-`usage` counters back, it did so invisibly.
+tree, the active Body, the current selection — inside the system prompt, ahead
+of the skill list, your AGENTS.md and the entire conversation history. Every
+feature the assistant added changed it, so on the next turn nothing behind it
+could be reused. On providers that cache automatically and at no cost (OpenAI,
+DeepSeek, Moonshot and most OpenAI-compatible endpoints) this gave away a
+discount you already qualified for, and since nothing read the `usage` counters
+back, it did so invisibly.
+
+The fingerprint is easy to recognise once you can see the counters. Measured on
+moonshot/kimi-k2.6 across a 16-request Act session, the cached portion held at
+exactly 12,288 tokens — the tool list, which is sent as a separate field and
+cached either way — and never grew, even as the prompt climbed to 15,569. The
+~2,000-token system prompt rejoined the cache only on requests where the
+document happened not to have changed since the one before. **A cached figure
+that stays flat while the prompt grows is the symptom**: it means something
+volatile sits ahead of everything that accumulates.
 
 Two checkboxes in **Settings → Behavior** address this. Both are **off by
 default**: an existing install behaves after the upgrade exactly as it did
@@ -764,10 +773,12 @@ front of the request byte-identical between turns:
    including the block it sits on, so this single mark also covers the tool
    list behind it.
 
-How much this saves depends on your conversation, but the tool list alone is
-around 12,500 tokens and is byte-identical on every turn: with a stable prefix
-it becomes cacheable instead of being billed in full each time. Use the usage
-log above to see what it actually does for your setup.
+What this recovers is the system prompt and the conversation history — the
+parts that grow as you work. On a provider that caches implicitly the tool list
+was already being served from cache, so that is not where the saving comes
+from. Use the usage log above to see what it does for your setup: the figure to
+watch is whether `cache read` now *grows* with the conversation instead of
+sitting flat.
 
 > ⚠️ **This may change the assistant's replies.** The model is shown the same
 > information, but in a different position, and models are demonstrably
@@ -789,10 +800,12 @@ log above to see what it actually does for your setup.
   every call, so a cache write there would be paid for and never read back.
   They are excluded regardless of the setting.
 - **Providers with an explicit cache-creation API** — Moonshot and Google among
-  them — use a separate mechanism (create a cache object, then reference it by
-  id) that an inline marker cannot reach. They are unaffected by the second
-  half of this feature; the first half, the stable prefix, still helps any
-  provider that caches implicitly.
+  them — also offer a separate mechanism (create a cache object, then reference
+  it by id) that an inline marker cannot reach, so the Anthropic breakpoint has
+  no equivalent there. That does *not* mean they are unaffected: Moonshot was
+  measured caching implicitly and reporting `cached_tokens`, so the stable
+  prefix helps it directly. Having both mechanisms is normal — the implicit one
+  needs nothing from you.
 - **[Tool reranking](#tool-reranking)**, if you have enabled it, varies the
   tool list from message to message. That is a change near the front of the
   request, and it will limit how much can be cached whatever these settings
