@@ -777,7 +777,15 @@ front of the request byte-identical between turns:
    long conversation carries one snapshot per turn instead of one live one.
    They are labelled as the state at the time of that message, and the newest
    one always sits closest to the model's answer.
-2. On Anthropic, a `cache_control: {"type": "ephemeral"}` breakpoint is placed
+2. On a model that echoes its reasoning back into the history — Kimi and the
+   other thinking models — the thinking sent with a turn is kept when that
+   turn is stored. It used to be sent and then dropped, so the next request
+   re-rendered the turn without it and the prefix diverged at the first
+   assistant message of every completed turn. The visible consequence is that
+   the reasoning is now written to your saved session and session log along
+   with the rest of the turn. Models that reject thinking in history (Gemma)
+   are never sent it and so never store it.
+3. On Anthropic, a `cache_control: {"type": "ephemeral"}` breakpoint is placed
    on the system prompt. Anthropic caches in a fixed order — tools, then
    system, then messages — and a breakpoint covers everything up to and
    including the block it sits on, so this single mark also covers the tool
@@ -789,6 +797,16 @@ was already being served from cache, so that is not where the saving comes
 from. Use the usage log above to see what it does for your setup: the figure to
 watch is whether `cache read` now *grows* with the conversation instead of
 sitting flat.
+
+**Expect to need a long session to see anything.** Measured on
+moonshot/kimi-k2.6, `cache read` only ever took the values 12,288 and 14,336,
+and tracked `floor(previous request's prompt / 2048) x 2048` on 24 of 28
+consecutive request pairs — that provider stores the cached prefix in
+2,048-token blocks. Under 15,000 tokens of prompt the whole conversation
+history is smaller than one block, so nothing this setting does can show up in
+the numbers. What it changes is that the history *becomes* cacheable at all;
+the benefit arrives once the conversation is long enough to fill blocks of its
+own. Your provider's block size, if it has one, may differ.
 
 > ⚠️ **This may change the assistant's replies.** The model is shown the same
 > information, but in a different position, and models are demonstrably
