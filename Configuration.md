@@ -742,7 +742,9 @@ Two caveats:
   unless the request asks for them, so switching this on adds
   `stream_options: {"include_usage": true}` to streaming requests. A small
   number of unusual proxies reject unknown fields; if yours 400s, turn this
-  back off. Anthropic reports usage unasked, so nothing is added there.
+  back off. Anthropic reports usage unasked, so nothing is added there. A
+  provider that ignores the field and reports nothing is called out in the
+  Report view once per session — an empty log means a bug, not a shrug.
 - The two API styles count differently — Anthropic's `input_tokens` *excludes*
   cached tokens while OpenAI's `prompt_tokens` *includes* them. The logged
   percentage accounts for this, so the figure means the same thing on both.
