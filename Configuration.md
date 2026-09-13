@@ -784,7 +784,12 @@ front of the request byte-identical between turns:
    assistant message of every completed turn. The visible consequence is that
    the reasoning is now written to your saved session and session log along
    with the rest of the turn. Models that reject thinking in history (Gemma)
-   are never sent it and so never store it.
+   are never sent it and so never store it. How much this recovers is the
+   provider's decision, not ours: Moonshot's `kimi-k2.6` defaults to ignoring
+   the reasoning in an incoming history (its `thinking.keep` field, which the
+   workbench does not send), while `kimi-k2.7-code` always preserves it. On a
+   model that discards it, keeping it still costs nothing and still makes the
+   history reproducible -- it simply will not show up in your bill.
 3. On Anthropic, a `cache_control: {"type": "ephemeral"}` breakpoint is placed
    on the system prompt. Anthropic caches in a fixed order — tools, then
    system, then messages — and a breakpoint covers everything up to and
