@@ -118,6 +118,7 @@ Providers can ship recommended defaults (e.g., Moonshot ships with `temperature=
 | **Code execution timeout** | Wall-clock budget (seconds) for running a single generated code block, applied to both the headless sandbox pre-check and the live execution. Raise it for heavy operations on large or detailed models -- e.g. scaling an imported solid via `Shape.transformGeometry`, whose cost grows with the model's face count -- which can otherwise exceed the limit and be cancelled. Range: 5--600. Added in v0.16.1-alpha; default returned to 30 in v0.16.2-alpha once the underlying sandbox hang was fixed (issue [#14](https://github.com/ghbalf/freecad-ai/issues/14)). | 30 |
 | **Thinking** | Controls LLM reasoning chains. See the Thinking Mode section below. | Off |
 | **Strip thinking from conversation history** | Tristate checkbox that controls whether thinking/reasoning content is removed from previous turns before sending to the API. See Strip Thinking History below. | Auto-detect |
+| **Keep model reasoning in conversation history** | Stores each turn's reasoning and re-sends it with that turn. See Keeping Model Reasoning below. | On |
 | **Viewport capture** | Automatically attach viewport screenshots to chat messages. `Off` = disabled, `Every Message` = always, `After Changes` = only when tools modify the document. | Off |
 | **Capture resolution** | Resolution preset for viewport screenshots: `Low` (400x300), `Medium` (800x600), `High` (1600x1200). | Medium |
 | **Optimize prompt for caching (may change replies)** | Rearranges the prompt so providers can serve most of it from their cache, which costs less. **Changes where the model sees your document state, so it may change the assistant's replies.** See [Prompt Caching](#prompt-caching) below before enabling. Added by issue [#47](https://github.com/ghbalf/freecad-ai/issues/47). | Off |
@@ -607,6 +608,7 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
 | `execution_timeout` | integer | `30` | Wall-clock budget (seconds) for executing a single generated code block, applied to both the sandbox pre-check and live execution. Raise it for heavy geometry operations on large/detailed models (e.g. scaling). Range: 5--600. |
 | `enable_tools` | boolean | `true` | When `true`, the assistant uses structured tool calls. When `false`, it falls back to generating raw Python code. |
 | `thinking` | string | `"off"` | LLM reasoning mode. `"off"` = no reasoning (fastest). `"on"` = standard thinking. `"extended"` = extended thinking with higher token budget. See Thinking Mode below. |
+| `preserve_reasoning_history` | boolean | `true` | Whether each turn's `reasoning_content` is stored and re-sent with that turn. `false` restores pre-v0.27.0-alpha behaviour. Overridden by `strip_thinking_history`, and forced on by `optimize_prompt_caching`. See Keeping Model Reasoning below. |
 | `strip_thinking_history` | boolean or null | `null` | Whether to strip thinking/reasoning content from conversation history. `null` = auto-detect by model name (Gemma strips), `true` = always strip, `false` = never strip. See Strip Thinking History below. |
 | `viewport_capture` | string | `"off"` | Auto-capture viewport screenshots. `"off"` = disabled. `"every_message"` = attach screenshot with every message. `"after_changes"` = attach after tool calls modify the document. Can be overridden per-session via the Capture button. |
 | `viewport_resolution` | string | `"medium"` | Resolution preset for viewport screenshots. `"low"` = 400x300. `"medium"` = 800x600. `"high"` = 1600x1200. |
@@ -701,6 +703,62 @@ The **"Strip thinking from conversation history"** checkbox in Settings is a tri
 
 ---
 
+## Keeping Model Reasoning
+
+*Added in v0.27.0-alpha.*
+
+**"Keep model reasoning in conversation history"** stores the thinking a model
+produced for a turn and sends it back with that turn on later requests. It is
+**on by default** — the only Behavior switch that ships ticked — and the reason
+is reply quality rather than cost.
+
+Moonshot's engineers
+[state](https://forum.moonshot.ai/t/does-thinking-keep-decide-whether-historical-reasoning-content-counts-toward-the-prefix-cache-on-kimi-k2-6-and-later/602)
+that their benchmarks show *"a clear, measurable drop in response quality"* on
+turns whose `reasoning_content` is absent, and that this applies to ordinary
+multi-turn conversation, not only to tool-calling chains. A workbench that
+throws the reasoning away is asking every thinking model to continue from a
+history it did not write. So the default keeps it, and the checkbox exists as
+an escape hatch rather than as an opt-in.
+
+**What changes when it is on:** the reasoning is written to your saved session
+and your session log alongside the rest of the turn, and it is re-sent to the
+provider with that turn. It also counts against your token quota on providers
+that bill for it.
+
+**What it covers today:** assistant turns that called a tool — the Act-mode
+loop, which is where most of a modelling session's requests go. A turn that
+produced only text stores no reasoning yet: the final answer that ends an Act
+run, and Plan-mode replies. Moonshot's advice covers those as well, so expect
+this to widen -- tracked as
+[#84](https://github.com/ghbalf/freecad-ai/issues/84).
+
+**When to turn it off:**
+
+- You are on a metered plan, the extra history costs more than the quality is
+  worth to you, and you have compared the two.
+- An OpenAI-compatible proxy rejects `reasoning_content` in an incoming
+  history. Note the two settings that already cover the known cases: **Strip
+  thinking from conversation history** wins over this one, and auto-detects
+  the models (Gemma) that reject the field outright.
+
+**Interactions, in precedence order:**
+
+| Setting | Effect |
+|---------|--------|
+| **Strip thinking from conversation history** | Wins. A model that was never sent the reasoning never stores it, whatever this says. |
+| Anthropic providers | Never affected. Anthropic carries thinking as its own signed content block, which this field cannot represent and the workbench never sends. |
+| **Optimize prompt for caching** | Forces this on. A byte-for-byte prefix is what that switch promises, and it cannot be kept while dropping bytes the provider has already seen. |
+| **Keep model reasoning in conversation history** | Otherwise decides. |
+
+On Moonshot specifically, `thinking.keep` needs no attention: on `kimi-k2.6`
+an unset value already means `"all"`, and `kimi-k2.7-code` and `kimi-k3`
+always preserve reasoning and cannot be told not to. Keeping the reasoning is
+worth doing on those models for quality; see the caching section below for why
+it does not necessarily show up in the bill.
+
+---
+
 ## Prompt Caching
 
 *Added by issue [#47](https://github.com/ghbalf/freecad-ai/issues/47).*
@@ -777,19 +835,12 @@ front of the request byte-identical between turns:
    long conversation carries one snapshot per turn instead of one live one.
    They are labelled as the state at the time of that message, and the newest
    one always sits closest to the model's answer.
-2. On a model that echoes its reasoning back into the history — Kimi and the
-   other thinking models — the thinking sent with a turn is kept when that
-   turn is stored. It used to be sent and then dropped, so the next request
-   re-rendered the turn without it and the prefix diverged at the first
-   assistant message of every completed turn. The visible consequence is that
-   the reasoning is now written to your saved session and session log along
-   with the rest of the turn. Models that reject thinking in history (Gemma)
-   are never sent it and so never store it. How much this recovers is the
-   provider's decision, not ours: Moonshot's `kimi-k2.6` defaults to ignoring
-   the reasoning in an incoming history (its `thinking.keep` field, which the
-   workbench does not send), while `kimi-k2.7-code` always preserves it. On a
-   model that discards it, keeping it still costs nothing and still makes the
-   history reproducible -- it simply will not show up in your bill.
+2. The thinking a model produced for a turn is kept when that turn is stored,
+   so the next request re-sends what the provider was already shown. This is
+   no longer part of this switch — it has its own setting, **Keep model
+   reasoning in conversation history**, described below, and it is on by
+   default. Turning caching on forces it on regardless, because a byte-for-
+   byte prefix is exactly what this switch promises.
 3. On Anthropic, a `cache_control: {"type": "ephemeral"}` breakpoint is placed
    on the system prompt. Anthropic caches in a fixed order — tools, then
    system, then messages — and a breakpoint covers everything up to and
@@ -816,12 +867,22 @@ sitting flat.
 **Expect to need a long session to see anything.** Measured on
 moonshot/kimi-k2.6, `cache read` only ever took the values 12,288 and 14,336,
 and tracked `floor(previous request's prompt / 2048) x 2048` on 24 of 28
-consecutive request pairs — that provider stores the cached prefix in
-2,048-token blocks. Under 15,000 tokens of prompt the whole conversation
-history is smaller than one block, so nothing this setting does can show up in
-the numbers. What it changes is that the history *becomes* cacheable at all;
-the benefit arrives once the conversation is long enough to fill blocks of its
-own. Your provider's block size, if it has one, may differ.
+consecutive request pairs. Read that as one session's arithmetic and no more:
+Moonshot's engineers say block granularity is configured per cluster and per
+model — some of their configurations use 256 tokens — so a stable prefix size
+plus whichever cluster served the request explains the same numbers just as
+well. Either way, under 15,000 tokens of prompt the conversation history is
+small enough that nothing this setting does shows up in the numbers. What it
+changes is that the history *becomes* cacheable at all; the benefit arrives
+once the conversation is long enough to matter.
+
+On the `kimi-k2.x` series specifically there is a ceiling this setting cannot
+lift. Those models run *interleaved thinking*, in which some reasoning from
+earlier turns never enters the model at all — and what never enters the model
+is never tokenized, so it cannot reach the prefix cache however faithfully the
+history is replayed. Cache drops at turn boundaries on k2.x are structural,
+not something a client can tidy away. `kimi-k3` is not interleaved and never
+prunes earlier reasoning.
 
 > ⚠️ **This may change the assistant's replies.** The model is shown the same
 > information, but in a different position, and models are demonstrably
@@ -837,9 +898,12 @@ own. Your provider's block size, if it has one, may differ.
   explicitly: it raises the chance of landing on the same machine, and
   scheduling is still load-balanced. The workbench keeps one key for the life
   of a conversation, including across a context compaction — where the history
-  is summarised and the prefix genuinely changes, so there is an argument for
-  starting a new one. Which is better is
-  [an open question with Moonshot](https://forum.moonshot.ai/t/does-thinking-keep-decide-whether-historical-reasoning-content-counts-toward-the-prefix-cache-on-kimi-k2-6-and-later/602).
+  is summarised and the prefix genuinely changes, so there was an argument for
+  starting a new one. Moonshot have
+  [since settled it](https://forum.moonshot.ai/t/does-thinking-keep-decide-whether-historical-reasoning-content-counts-toward-the-prefix-cache-on-kimi-k2-6-and-later/602):
+  keep the key. It is a routing hint rather than a cache namespace, the
+  compacted prefix is a first-time miss whatever key it carries, and a stable
+  key keeps the routing stable.
 - **The Anthropic breakpoint is only emitted in Act mode**, where tools are
   sent and the same prefix is re-sent on every tool turn, so the write pays for
   itself. An Anthropic cache *write* costs 1.25x a normal read; Plan mode sends
