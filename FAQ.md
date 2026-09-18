@@ -262,6 +262,37 @@ This was a known bug where the chat display wiped on a final-turn LLM error. It 
 
 ---
 
+## Recovering Work
+
+### The AI changed my model and I want it back
+
+Before every code execution on a **saved** document, FreeCAD AI writes a
+recovery snapshot of it. Use **FreeCAD AI -> Restore from Backup...** to list
+them and open one.
+
+A restore never writes to your current document. The snapshot is copied to a
+path you choose and that copy is opened, labelled `<document> (recovered)`, so
+you can compare it against what you have now and keep whichever you want.
+Restoring on top of the document the snapshot came from is refused.
+
+Two limits worth knowing before you rely on it:
+
+- **One snapshot per document, overwritten each run.** It is the state
+  immediately before the *last* execution, not a history. If the AI has run
+  code twice since the change you want back, the snapshot no longer has it.
+- **Unsaved documents are not snapshotted.** There is no file to copy. Save
+  once before letting the AI work on something you care about.
+
+### Where are the snapshots kept?
+
+In `<FreeCADAI dir>/backups/`, not beside your documents — see
+[[Configuration]] for what `<FreeCADAI dir>` resolves to on your platform. The
+**Open Backups Folder** button in the restore dialog opens it directly. They
+are capped by the `max_backups` and `max_retention_age_days` settings, both
+unlimited by default.
+
+---
+
 ## Thinking Mode
 
 ### Thinking mode has no effect
