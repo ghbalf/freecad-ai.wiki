@@ -726,12 +726,15 @@ and your session log alongside the rest of the turn, and it is re-sent to the
 provider with that turn. It also counts against your token quota on providers
 that bill for it.
 
-**What it covers today:** assistant turns that called a tool — the Act-mode
-loop, which is where most of a modelling session's requests go. A turn that
-produced only text stores no reasoning yet: the final answer that ends an Act
-run, and Plan-mode replies. Moonshot's advice covers those as well, so expect
-this to widen -- tracked as
-[#84](https://github.com/ghbalf/freecad-ai/issues/84).
+**What it covers:** every assistant turn — Act-mode tool calls, the final
+answer that ends an Act run, and Plan-mode replies alike. In v0.27.0-alpha it
+reached only turns that called a tool, which left the whole of Plan mode
+uncovered; that gap was
+[#84](https://github.com/ghbalf/freecad-ai/issues/84) and is closed.
+
+Plan mode also shows the thinking as it streams in, the way Act mode always
+has. Before #84 those deltas were parsed and discarded, so a thinking model
+appeared to sit idle until its answer started.
 
 **When to turn it off:**
 
