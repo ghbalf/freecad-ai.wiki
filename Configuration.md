@@ -730,7 +730,9 @@ that bill for it.
 answer that ends an Act run, and Plan-mode replies alike. In v0.27.0-alpha it
 reached only turns that called a tool, which left the whole of Plan mode
 uncovered; that gap was
-[#84](https://github.com/ghbalf/freecad-ai/issues/84) and is closed.
+[#84](https://github.com/ghbalf/freecad-ai/issues/84), fixed in
+**v0.28.0-alpha**. On v0.27.0-alpha the setting does not do what its label
+says outside Act mode.
 
 Plan mode also shows the thinking as it streams in, the way Act mode always
 has. Before #84 those deltas were parsed and discarded, so a thinking model
