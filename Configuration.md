@@ -560,6 +560,8 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
   "mcp_server_port": 3000,
   "mcp_server_allowed_hosts": [],
   "mcp_server_auth_token": "",
+  "mcp_server_tools_ttl_ms": 300000,
+  "mcp_server_tools_cache_scope": "private",
   "user_tools_disabled": [],
   "scan_freecad_macros": false,
   "hooks_disabled": [],
@@ -617,6 +619,8 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
 | `mcp_server_port` | integer | `3000` | Port the built-in MCP server listens on. `MCP_PORT` overrides. |
 | `mcp_server_allowed_hosts` | array of strings | `[]` | `Host` headers the server answers to. Empty = loopback only. `"*"` is rejected at start-up, not honoured. `MCP_ALLOWED_HOSTS` overrides. |
 | `mcp_server_auth_token` | string | `""` | Bearer token required on every MCP request. Empty leaves the server unauthenticated. Must be ASCII — a non-ASCII token fails at start-up rather than on every request. `MCP_AUTH_TOKEN` overrides. |
+| `mcp_server_tools_ttl_ms` | integer | `300000` | Freshness hint (milliseconds) sent as `ttlMs` on a modern (`2026-07-28`) `tools/list`/`server/discover` result, telling clients how long they may cache it. `0` means "do not cache at all." `MCP_TOOLS_TTL_MS` overrides. |
+| `mcp_server_tools_cache_scope` | string | `"private"` | Cache scope hint sent as `cacheScope` alongside `ttlMs`. One of `"public"`, `"private"`. `MCP_TOOLS_CACHE_SCOPE` overrides. |
 | `user_tools_disabled` | array of strings | `[]` | Filenames of user tool files to skip when loading (e.g., `["broken_tool.py"]`). |
 | `scan_freecad_macros` | boolean | `false` | Also scan FreeCAD's macro directory (`~/.config/FreeCAD/Macro/`) for compatible tool functions. |
 | `hooks_disabled` | array of strings | `[]` | Hook directory names to skip when loading (e.g., `["log-tool-calls"]`). |

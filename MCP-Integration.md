@@ -421,15 +421,20 @@ The `.mount_FreeCA` check catches the AppImage's FUSE mount directory (which is 
 
 The server handles these JSON-RPC methods:
 
-| Method | Description |
-|--------|-------------|
-| `initialize` | Returns protocol version, capabilities, and server info |
-| `notifications/initialized` | Acknowledged silently (no response) |
-| `tools/list` | Returns all registered tools in MCP schema format |
-| `tools/call` | Executes a tool by name with arguments, returns result |
-| `ping` | Returns empty response (health check) |
+| Method | Description | Era |
+|--------|-------------|-----|
+| `initialize` | Returns protocol version, capabilities, and server info | legacy only |
+| `notifications/initialized` | Acknowledged silently (no response) | legacy only |
+| `server/discover` | Returns the revisions served, capabilities, and server identity | both |
+| `tools/list` | Returns all registered tools in MCP schema format | both |
+| `tools/call` | Executes a tool by name with arguments, returns result | both |
+| `ping` | Returns empty response (health check) | legacy only |
 
-Unknown methods with an `id` get a `METHOD_NOT_FOUND` error. Unknown notifications are silently ignored.
+Unknown methods with an `id` get a `METHOD_NOT_FOUND` error. Unknown
+notifications are silently ignored. In the modern (`2026-07-28`) era, an
+unknown method also gets HTTP 404; the same error in the legacy era stays
+HTTP 200 with the error in the response body. See [Protocol
+revisions](#protocol-revisions) below.
 
 ### Tool Result Format
 
@@ -447,6 +452,27 @@ Tool results are returned as MCP content arrays:
 If the tool has structured data in `ToolResult.data`, it is appended as a second text content block.
 
 ## Protocol Details
+
+### Protocol revisions
+
+The server speaks two eras from one endpoint:
+
+| Revision | Era | How a client addresses it |
+|---|---|---|
+| `2026-07-28` | modern | `params._meta["io.modelcontextprotocol/protocolVersion"]` on every request, mirrored in the `MCP-Protocol-Version` header |
+| `2025-11-25`, `2025-06-18`, `2025-03-26` | legacy | the `initialize` handshake |
+
+A request with no `_meta` is served the legacy way, so existing
+configurations need no change. Modern clients start with `server/discover`,
+which reports the revisions we serve, our capabilities and our identity —
+there is no handshake in that era to learn it from.
+
+Modern requests mirror `method` into `Mcp-Method`, and `params.name` into
+`Mcp-Name` on `tools/call`. The server rejects a request whose headers
+disagree with its body with `-32020` and HTTP 400: the headers exist so
+something in front of the server can route on them, which only holds while
+the two agree. An unknown method in the modern era is HTTP 404; in the
+legacy era it stays HTTP 200 with the error in the body.
 
 ### JSON-RPC 2.0 Message Types
 
@@ -483,6 +509,9 @@ Standard JSON-RPC 2.0 error codes defined in `protocol.py`:
 | -32601 | `METHOD_NOT_FOUND` | Unknown method |
 | -32602 | `INVALID_PARAMS` | Invalid method parameters |
 | -32603 | `INTERNAL_ERROR` | Internal server error |
+| -32020 | `HEADER_MISMATCH` | A modern request's `Mcp-Method`/`Mcp-Name` header disagrees with its body |
+| -32021 | `MISSING_REQUIRED_CLIENT_CAPABILITY` | Defined for the modern era; never raised today (we require no client capability) |
+| -32022 | `UNSUPPORTED_PROTOCOL_VERSION` | The requested revision is not one this server serves |
 
 ### Transport Internals
 
