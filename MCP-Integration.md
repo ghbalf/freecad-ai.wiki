@@ -423,10 +423,10 @@ The server handles these JSON-RPC methods:
 
 | Method | Description | Era |
 |--------|-------------|-----|
-| `initialize` | Returns protocol version, capabilities, and server info | legacy only |
+| `initialize` | Returns protocol version, capabilities, and server info. Echoes the revision the client asked for when we speak it; `2025-03-26` when it names none, `2025-11-25` when it names one we do not | legacy only |
 | `notifications/initialized` | Acknowledged silently (no response) | legacy only |
 | `server/discover` | Returns the revisions served, capabilities, and server identity | both |
-| `tools/list` | Returns all registered tools in MCP schema format | both |
+| `tools/list` | Returns all registered tools in MCP schema format, sorted by name | both |
 | `tools/call` | Executes a tool by name with arguments, returns result | both |
 | `ping` | Returns empty response (health check) | legacy only |
 
