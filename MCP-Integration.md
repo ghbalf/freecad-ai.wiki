@@ -14,15 +14,19 @@ The implementation has **zero external dependencies** -- it uses only Python std
 | `manager.py` | `MCPManager` singleton -- connects all configured servers, registers tools into the registry with optional deferred parameter loading |
 | `server.py` | `MCPServer` -- exposes built-in tools to external clients |
 
-The protocol version is `2025-03-26`. Server and client info are reported as
-`FreeCAD AI <addon version>`.
+Four protocol revisions are supported, and the two sides reach that decision
+differently: the server serves all four from one endpoint and picks per
+*request*, while the client negotiates one per *connection*. See
+[Protocol revisions](#protocol-revisions) and
+[Protocol Era Negotiation](#protocol-era-negotiation)
+([#64](https://github.com/ghbalf/freecad-ai/issues/64),
+[#86](https://github.com/ghbalf/freecad-ai/issues/86)). Server and client info
+are reported as `FreeCAD AI <addon version>`.
 
-After the `initialize` handshake, the client latches whatever
+After a legacy `initialize` handshake, the client latches whatever
 `protocolVersion` the server negotiated and sends it back as an
 `MCP-Protocol-Version` header on every subsequent HTTP request, as the spec
-requires (v0.23.1-alpha,
-[#64](https://github.com/ghbalf/freecad-ai/issues/64)). Newer revisions of the
-protocol exist; adopting them is tracked in that issue.
+requires (v0.23.1-alpha).
 
 ## MCP Client (Using External Tools)
 
@@ -131,8 +135,64 @@ The LLM sees these as regular tools alongside the 56 built-in FreeCAD tools. Fro
 ### Connection Lifecycle
 
 - **Lazy connect**: MCP servers are **not** started when FreeCAD launches. They connect on the first Act-mode message, controlled by the `_mcp_connected` flag in `ChatDockWidget`. This avoids spawning subprocesses that may never be used.
-- **Initialize handshake**: Each client sends an `initialize` request with `protocolVersion` and `clientInfo`, then a `notifications/initialized` notification, then calls `tools/list` to discover available tools. The version the server answers with is remembered and sent as `MCP-Protocol-Version` on later HTTP requests.
+- **Handshake**: Each client opens with an `initialize` request carrying `protocolVersion` and `clientInfo`, then a `notifications/initialized` notification, then `tools/list` to discover the available tools. The version the server answers with is remembered and sent as `MCP-Protocol-Version` on later HTTP requests. A server that has no `initialize` is handled by [era negotiation](#protocol-era-negotiation) instead.
 - **Disconnect**: All MCP clients are disconnected when the chat dock widget is closed (`ChatDockWidget.closeEvent()`), which calls `MCPManager.disconnect_all()`.
+
+### Protocol Era Negotiation
+
+The client used to announce `2025-03-26` on every connection and never asked
+whether the server spoke anything newer. A stateless `2026-07-28` server has no
+`initialize` at all, so it could not be used. The client now works it out:
+
+1. Open with `initialize`, announcing `2025-11-25` — the newest legacy revision
+   this client understands.
+2. If the server answers, stay in the legacy era. Nothing else changes.
+3. **Only** if the server answers `-32601` (method not found), probe
+   `server/discover`, intersect the `supportedVersions` it reports against the
+   modern revisions this client speaks, and switch to the modern era.
+
+Any other `initialize` error is raised, exactly as before. A rejected token or
+an expired session is not an invitation to retry differently, and treating one
+as an era mismatch would turn an auth failure into a confusing protocol error.
+
+**Why legacy first.** Under `2025-03-26` a client must not send anything ahead
+of the handshake, so probing `server/discover` first would be a spec violation.
+It would also be a wasted round-trip on approximately every server in the wild,
+since the modern era is new. Paying one extra request on the rare modern server
+is the cheaper trade.
+
+**What a legacy server sees.** Exactly the bytes it saw before, apart from the
+requested version string. No `_meta`, no extra headers, no extra requests. (One
+derived difference: a non-conformant server whose `initialize` result omits the
+required `protocolVersion` field now falls back to `2025-11-25` rather than
+`2025-03-26`, so the `MCP-Protocol-Version` header on later requests moves with
+it.)
+
+Once settled, the era is applied in exactly one place. `MCPClient._send` is the
+single funnel every outgoing request passes through, and it calls:
+
+```python
+params, headers = self._era.decorate(method, params)
+```
+
+`LegacyEra` returns the params untouched and no headers. `ModernEra` adds the
+`_meta` block and the mirrored `MCP-Protocol-Version`, `Mcp-Method` and — on
+`tools/call` — `Mcp-Name` headers. No call site anywhere else knows which era is
+in force. The header names live in `protocol.py` beside the `_meta` keys they
+mirror, so the code that builds them and the code that validates them cannot
+drift apart.
+
+STDIO servers negotiate the same way — the era is a protocol decision, not a
+transport one. What differs is only the header half: mirrored headers are an
+HTTP routing concern, so `StdioClientTransport` accepts the `headers` argument
+and ignores it. The `_meta` block still travels in the body, which is what
+actually identifies the era to the server.
+
+**Freshness hints.** A modern `tools/list` returns `ttlMs` and `cacheScope`,
+which the client stores as `MCPClient.tools_cache_hints`. Nothing acts on them
+yet — tools are listed once per connection and never re-listed. They are read by
+key presence rather than truthiness, because `ttlMs: 0` is a real instruction
+("do not cache") that a truthiness test would silently discard.
 
 ### Deferred Tool Loading
 
@@ -466,6 +526,12 @@ A request with no `_meta` is served the legacy way, so existing
 configurations need no change. Modern clients start with `server/discover`,
 which reports the revisions we serve, our capabilities and our identity —
 there is no handshake in that era to learn it from.
+
+The table above describes the **server**. Our own client speaks both eras too,
+and picks one per connection — see [Protocol Era Negotiation](#protocol-era-negotiation).
+Note the asymmetry: the server decides per *request*, by whether `_meta` carries
+the modern keys, while the client decides once per *connection*. The server has
+to, because a stateless era has no connection to hang the decision on.
 
 Modern requests mirror `method` into `Mcp-Method`, and `params.name` into
 `Mcp-Name` on `tools/call`. The server rejects a request whose headers
