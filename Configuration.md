@@ -571,6 +571,7 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
   "max_retention_age_days": 0,
   "max_backups": 0,
   "system_prompt_override": "",
+  "merge_agents_md": false,
   "optimize_prompt_caching": false,
   "log_token_usage": false,
   "vision_detected": null,
@@ -626,6 +627,7 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
 | `hooks_disabled` | array of strings | `[]` | Hook directory names to skip when loading (e.g., `["log-tool-calls"]`). |
 | `use_external_editor` | boolean | `false` | When `true`, the **Edit...** and **New...** buttons in Settings > Hooks and Settings > User Tools open files via the OS file association (xdg-open / Launch Services). When `false` (default), files open in FreeCAD's docked Python editor — which requires closing the Settings dialog first (Save / Discard / Cancel prompt) since the editor is an MDI sub-window of the main window. See [Editor Section](#editor-section). |
 | `system_prompt_override` | string | `""` | Custom system prompt text. When non-empty, replaces the default static instructions. Dynamic sections (document state, skills, AGENTS.md) are still appended. Empty = use default. |
+| `merge_agents_md` | boolean | `false` | `false` = the first `AGENTS.md`/`FREECAD_AI.md` found wins, so a project file replaces your global one. `true` = every file in the search chain is concatenated, least specific first, so a project file adds to your defaults. See [AGENTS.md](AGENTS-md#merging-instead-of-replacing). |
 | `optimize_prompt_caching` | boolean | `false` | Arrange the prompt for provider-side prefix caching: the live document state moves out of the system prompt and onto the end of the last user message, on Anthropic an `ephemeral` cache breakpoint is placed so it covers the tool list, and on Moonshot and OpenAI the request carries a `prompt_cache_key` so follow-ups are routed back to the cache they filled. `false` keeps the previous layout. **May change the assistant's replies** — see [Prompt Caching](#prompt-caching). |
 | `log_token_usage` | boolean | `false` | Log one token-accounting line per reply to the Report view and the log. On OpenAI-style providers this also adds `stream_options.include_usage` to streaming requests, without which those providers report no counts at all. |
 | `max_saved_conversations` | integer | `0` | Count cap on saved conversations in `<FreeCADAI dir>/conversations/`. `0` = keep all. A file survives only if it's within the newest N **and** younger than `max_retention_age_days`. JSON-only (no GUI). |
