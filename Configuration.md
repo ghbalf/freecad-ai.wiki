@@ -253,38 +253,48 @@ Starting in v0.12.0-alpha, FreeCAD AI also registers a native preferences page a
 
 ### What the preferences page exposes
 
-The preferences page shows 8 fields — the basics that map cleanly to FreeCAD's flat parameter store:
+Since issue #99, the preferences page embeds the same *LLM Provider* and
+*Utility models* sections as the Settings dialog — one shared widget, so the
+two views can no longer show different providers or different profiles:
 
-| Field | Type | Notes |
-|-------|------|-------|
-| Provider | dropdown | Same provider list as the AI Settings dialog |
-| Base URL | text | API endpoint |
-| Model | text | Model identifier |
-| API Key | password | Supports `file:` and `cmd:` prefixes (see [Dynamic API Keys](#dynamic-api-keys)) |
-| Max Output Tokens | spin box | 256–262144 |
-| Mode | dropdown | `plan` / `act` |
-| Thinking | dropdown | `off` / `on` / `extended` |
-| Enable Tools | checkbox | Disable to force code-generation fallback |
+- Profiles, with **New** / **Rename** / **Delete** and **Use this profile for chat**
+- **Provider**, **API Key**, **Base URL**, **Model** and **Vision** for whichever profile you have open
+- The four utility-model dropdowns (context compaction, skill evaluation, tool optimisation, tool reranking)
 
-> **The preferences page has no profile selector.** Provider, Base URL, Model
-> and API Key belong to whichever profile is currently active for chat — the
-> page reads and writes that one. To reach a different profile, or to create
-> one, use the AI Settings dialog.
+Below the shared widget, a **Behavior** group covers what used to be the
+whole page: **Default Mode** (`plan` / `act`), **Thinking** (`off` / `on` /
+`extended`), **Max Output Tokens** (256–262144 — the old page capped at
+32768), and **Enable Tool Calling**. A hint at the bottom points to the
+gear-icon Settings dialog for everything else it doesn't show: MCP servers,
+tool reranking, viewport capture, model parameters, system prompt.
 
-Everything else — profiles, utility models, MCP servers, skills, hooks, model parameters, system prompt, viewport capture, tool reranking — stays in the AI Settings dialog. Those fields use nested data structures (lists of dicts, base64-encoded dock state) that don't flatten naturally to FreeCAD's `GetInt` / `GetString` / `GetBool` parameter store.
+> **Saving is precise.** An OK or Apply that changed nothing on this page
+> writes nothing back — only the Behavior fields you actually edited are
+> saved. If a profile's Base URL still holds a placeholder like
+> `{ACCOUNT_ID}`, the page saves anyway and then warns; it cannot veto
+> FreeCAD's own OK.
 
 ### How the two UIs stay in sync
 
-FreeCAD AI keeps `<FreeCADAI dir>/config.json` as the **primary** config surface and mirrors the 8 preference-page fields into FreeCAD's parameter store at `BaseApp/Preferences/Mod/FreeCADAI`:
+They no longer sync through a bridge — they edit the same profiles, in the
+same `config.json`, through the same widget code. A save from either place
+notifies the chat panel directly, so an update made in Preferences shows up
+in chat immediately, the same as a Settings-dialog save always did.
 
-- **On config load**: any values present in the parameter store override the JSON values for the 8 mirrored fields. This means changes you make in **Edit → Preferences** are picked up the next time the workbench loads its config.
-- **On config save**: the 8 mirrored fields are written back to the parameter store. Changes you make in the AI Settings dialog automatically propagate to the preferences page.
-
-If you only ever use one of the two UIs, you don't need to think about the bridge — both surfaces stay consistent. If you set a value via the parameter file directly (e.g., editing `~/.config/FreeCAD/FreeCAD.cfg` by hand) that's out of range for an enum field, the bridge ignores it defensively and falls back to the JSON value.
+**FreeCAD's parameter store no longer holds FreeCAD AI settings.** Through
+v0.30.0-alpha, 8 basic fields were mirrored into
+`BaseApp/Preferences/Mod/FreeCADAI` so the `Gui::Pref*` widgets on this page
+had something to read. On first start after upgrading, any values still
+sitting in that parameter group are applied to `config.json` once; the group
+— API key included — is then removed and `user.cfg` is saved immediately, so
+the key leaves disk right away. If `config.json` exists but can't be parsed
+at that moment, the migration is skipped and retried on a later start rather
+than overwriting a broken file. Scripts reading
+`ParamGet(".../Mod/FreeCADAI")` stop seeing values after that.
 
 ### Why two UIs?
 
-The Addon Manager workflow assumes every workbench has an Edit → Preferences entry — that's what users look for first. The AI Settings dialog predates the Addon Manager work and exposes the full surface (including features that have no flat-key equivalent), so removing it would be a regression. Both stay.
+The Addon Manager workflow assumes every workbench has an Edit → Preferences entry — that's what users look for first. The AI Settings dialog predates the Addon Manager work and still holds sections the Preferences page has no room for (Model Parameters, System Prompt, Tool Reranking, MCP Servers, Editor, User Tools, Skills, Hooks). Both stay.
 
 ---
 

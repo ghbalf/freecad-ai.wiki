@@ -110,6 +110,8 @@ The cause: the workbench mirrors a subset of LLM settings into FreeCAD's `ParamG
 
 After upgrading: your configuration is restored from the JSON on next load (no manual re-entry needed unless the bug already corrupted the JSON via a Save). Reported by [@xtc0r in issue #12](https://github.com/ghbalf/freecad-ai/issues/12).
 
+The `ParamGet` mirror itself was retired in #99: Edit → Preferences now edits the same profiles as the Settings dialog directly, through `config.json` alone, so there is no separate parameter-store index left to go stale.
+
 ### Model not found (404)
 
 The model name in your settings does not match what the provider offers.
