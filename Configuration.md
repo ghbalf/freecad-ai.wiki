@@ -38,6 +38,7 @@ cheap model can sit beside an expensive one.
 | **Base URL** | The API endpoint. Auto-filled from the provider preset and freely overridable. Leaving it empty is not usable — every request URL is built from it — so saving asks for confirmation and names the profiles concerned. |
 | **Model** | The model name to use. Auto-filled with the provider's recommended default. |
 | **Vision** | Whether *this profile's* model can process images natively. Auto-detected by **Test Connection**, or ticked by hand. A **Reset** button appears once you override it, returning to the detected value. See [Vision Routing](#vision-routing). |
+| **Compact above** | Compaction threshold for *this profile's* model: older messages are summarised once a conversation on it is estimated above this many tokens. **Use global** (the default) takes the value from Behavior → Limits. Values typed below 4,000 are raised to 4,000. The threshold always comes from the chat profile, even when compaction runs on a utility profile. |
 
 Nothing you edit here reaches `config.json` until you press **Save**. Adding,
 renaming, deleting and editing profiles all happen on a working copy, so
@@ -105,8 +106,8 @@ Providers can ship recommended defaults (e.g., Moonshot ships with `temperature=
 
 | Field | Description | Default |
 |-------|-------------|---------|
-| **Max Output Tokens** | Maximum number of tokens the LLM can generate per response. Range: 256--262,144. This controls output length only, not the context window. | 4096 |
-| **Context Window** | Context window size in tokens. Older messages are automatically compacted when the conversation exceeds this limit. Set to your model's context limit, or lower to control API costs (e.g., 200,000 for Claude to avoid the expensive >200k tier). Range: 4,000--1,000,000. | 20,000 |
+| **Max Output Tokens** | Default maximum number of tokens the LLM can generate per response. Range: 256--262,144. This controls output length only, not the context window. A profile's `max_tokens` params row overrides it for that profile. | 4096 |
+| **Compact above** | Older messages are compacted once the conversation is estimated above this many tokens. Default for profiles that don't set their own on the Provider page. Config key `context_window` (labelled "Context Window" before #103). Range: 4,000--1,000,000. | 20,000 |
 | **Max tool-loop turns (0 = endless)** | Upper bound on how many tool-call iterations the agent may run per user message. `0` disables the bound entirely -- the only brake is then the **Stop** button. Use a small number to cap token spend, `0` to let agentic test loops run until they're done. | 30 |
 | **Code execution timeout** | Wall-clock budget (seconds) for running a single generated code block, applied to both the headless sandbox pre-check and the live execution. Raise it for heavy operations on large or detailed models -- e.g. scaling an imported solid via `Shape.transformGeometry`, whose cost grows with the model's face count -- which can otherwise exceed the limit and be cancelled. Range: 5--600. Added in v0.16.1-alpha; default returned to 30 in v0.16.2-alpha once the underlying sandbox hang was fixed (issue [#14](https://github.com/ghbalf/freecad-ai/issues/14)). | 30 |
 
@@ -241,7 +242,7 @@ Detection results belong to **the profile that was probed** — Test Connection 
 
 You only need to re-test a profile when you change its provider or model: editing either clears that profile's detection automatically, and leaves every other profile's alone.
 
-The test uses whatever values are currently in the dialog — you do not need to save first, and testing a profile that is not the active one cannot leak its endpoint, key or model into the active profile. A few non-connection fields (max output tokens, context window, tool-loop turns, thinking, system prompt) are still applied to the live config for the duration of the test and are not undone by **Cancel** (issue [#76](https://github.com/ghbalf/freecad-ai/issues/76)).
+The test uses whatever values are currently in the dialog — you do not need to save first — and writes nothing into the live configuration: testing a profile that is not the active one cannot leak its endpoint, key or model into the active profile, and **Cancel** afterwards leaves everything as it was (issue [#76](https://github.com/ghbalf/freecad-ai/issues/76), fixed in v0.26.0-alpha). Max output tokens and thinking come from the saved settings, except that a valid `max_tokens` row in the profile's Model Parameters table is used as the cap, as it is in chat.
 
 After verifying, click **Save** to persist settings or **Cancel** to discard changes.
 
@@ -262,8 +263,8 @@ one scrolling dialog:
   profile for chat**), **Provider**, **API Key**, **Base URL**, **Model** and
   **Vision** for whichever profile you have open, the four utility-model
   dropdowns, the Model Parameters table, and **Test Connection**.
-- **Behavior** — the *Limits* group (**Max Output Tokens**, **Context
-  Window**, **Max tool-loop turns**, **Code execution timeout**), the
+- **Behavior** — the *Limits* group (**Max Output Tokens**, **Compact
+  above**, **Max tool-loop turns**, **Code execution timeout**), the
   Behavior checkboxes, **Thinking**, viewport capture, and **System Prompt**.
 - **Tools** — Tool Reranking (with **Test Reranker**), User Tools, Skills,
   Hooks, and the Editor checkbox.
@@ -559,6 +560,7 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
       "base_url": "http://localhost:11434/v1",
       "model": "qwen3-coder-next",
       "params": {"temperature": 0.6, "top_p": 0.95},
+      "context_window": null,
       "vision_detected": false,
       "vision_override": null,
       "tools_detected": true,
@@ -606,6 +608,12 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
 }
 ```
 
+The `max_tokens` row in `claude-work`'s `params` is that profile's output cap:
+it overrides the top-level `max_tokens` whenever `claude-work` runs a job,
+though never a job's own fixed cap (the reranker keeps 1024). Before #103 the
+row was silently dropped. `"context_window": null` on `ollama-local` means it
+compacts at the top-level `context_window`.
+
 ### Field Reference
 
 | Field | Type | Default | Description |
@@ -615,18 +623,19 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
 | `profiles.<label>.api_key` | string | `""` | API key for this profile. Supports `file:` and `cmd:` prefixes for dynamic tokens (see [Dynamic API Keys](#dynamic-api-keys)). Leave empty for Ollama, or to fall back to `provider_keys`. |
 | `profiles.<label>.base_url` | string | `"https://api.anthropic.com"` | API endpoint URL. Auto-filled from provider presets. Every request URL is built from it, so an empty value cannot work. |
 | `profiles.<label>.model` | string | `"claude-sonnet-4-6"` | Model name to use for completions. |
-| `profiles.<label>.params` | object | `{}` | Sampling parameters sent with each request for this profile (e.g. `{"temperature": 1.0, "top_p": 0.95}`). Empty means the provider's recommended defaults. |
+| `profiles.<label>.params` | object | `{}` | Parameters sent with each request for this profile (e.g. `{"temperature": 1.0, "top_p": 0.95}`). Empty means the provider's recommended defaults. A `max_tokens` entry is not sent as-is: it becomes this profile's output cap, overriding the top-level `max_tokens`. A value that is not a positive integer is ignored with a warning in the Report view. |
 | `profiles.<label>.vision_detected` | boolean or null | `null` | Result of this profile's vision probe. `null` = not tested. Set by Test Connection, cleared when the profile's provider or model changes. |
 | `profiles.<label>.vision_override` | boolean or null | `null` | Manual override for this profile, set by the **Vision** checkbox. Takes precedence over `vision_detected`, and survives a provider or model change. |
 | `profiles.<label>.tools_detected` | boolean or null | `null` | Result of this profile's tool-calling probe (Ollama `/api/show` only). When set, it overrides the provider's static capability flag for `supports_tools`. |
 | `profiles.<label>.thinking_detected` | boolean or null | `null` | Result of this profile's thinking probe (Ollama only). Informational; thinking mode is configured by the `thinking` field. |
+| `profiles.<label>.context_window` | integer or null | `null` | Compaction threshold for this profile; `null` = the global `context_window`. Client-side only, never sent to the provider. Read from the active (chat) profile only. |
 | `active_profile` | string | first profile | Label of the profile chat uses. A label that names no profile falls back to the first one rather than raising. |
 | `utility_profiles` | object | `{}` | Maps a utility to a profile label. Keys: `compaction`, `skill_eval`, `tool_optimize`, `rerank`. A missing key means "inherit the active profile", so only real overrides are stored. |
 | `provider_keys` | object | `{}` | Vendor-wide default API keys, keyed by vendor name, used when a profile's own `api_key` is empty. Hand-written only — nothing in the GUI writes here. |
 | `provider` | object | mirror | **Legacy, write-only.** Still written on save so that downgrading to a pre-profiles version restores your connection instead of a blank dialog. It is ignored on load whenever `profiles` is present, so hand-editing it does nothing. Scheduled for removal one release after profiles ship. |
 | `mode` | string | `"plan"` | Operating mode. `"plan"` shows generated code for review before execution. `"act"` executes tool calls directly (with optional confirmation dialog). |
-| `max_tokens` | integer | `4096` | Maximum output tokens per LLM response. Does not affect context window size. Range: 256--262,144. |
-| `context_window` | integer | `20000` | Context window size in tokens. Conversation is automatically compacted when it exceeds this limit. Set to model's limit or lower to control costs. Range: 4,000--1,000,000. |
+| `max_tokens` | integer | `4096` | Default maximum output tokens per LLM response. Does not affect context window size. A profile's `max_tokens` params row overrides it for that profile. Range: 256--262,144. |
+| `context_window` | integer | `20000` | Compaction threshold (**Compact above** in the UI): the conversation is compacted once it is estimated above this many tokens. Default for profiles whose own `context_window` is `null`. Range: 4,000--1,000,000. |
 | `temperature` | float | `0.3` | **Legacy.** Default sampling temperature, superseded by a profile's `params`. Range: 0.0--2.0. |
 | `model_params` | object | `{}` | **Legacy, unread.** Per-model sampling parameters from before profiles, keyed by model name. Left in place on upgrade but no longer consulted; the entry for your current model is copied into your profile once. Sampling parameters now live in `profiles.<label>.params`. |
 | `auto_execute` | boolean | `false` | When `true` and mode is `"act"`, tool calls execute without a confirmation dialog. |
