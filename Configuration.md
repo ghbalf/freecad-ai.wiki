@@ -76,18 +76,11 @@ inherit, so no dropdown can be left aimed at something that no longer exists.
 
 ### Model Parameters Section
 
-This section combines fixed fields and a freeform parameter table.
-
-**Fixed fields:**
-
-| Field | Description | Default |
-|-------|-------------|---------|
-| **Max Output Tokens** | Maximum number of tokens the LLM can generate per response. Range: 256--262,144. This controls output length only, not the context window. | 4096 |
-| **Context Window** | Context window size in tokens. Older messages are automatically compacted when the conversation exceeds this limit. Set to your model's context limit, or lower to control API costs (e.g., 200,000 for Claude to avoid the expensive >200k tier). Range: 4,000--1,000,000. | 20,000 |
-
-**Sampling parameters table:**
-
-Below the fixed fields is a key-value table for arbitrary sampling parameters (temperature, top_p, top_k, etc.) that are sent with each API request. Parameters belong to **the profile you are editing**, so two profiles never share them even when they name the same model, and switching profiles loads that profile's table.
+This section is a freeform parameter table for arbitrary sampling
+parameters (temperature, top_p, top_k, etc.) that are sent with each API
+request. Parameters belong to **the profile you are editing**, so two
+profiles never share them even when they name the same model, and
+switching profiles loads that profile's table.
 
 | Button | Description |
 |--------|-------------|
@@ -108,14 +101,21 @@ Providers can ship recommended defaults (e.g., Moonshot ships with `temperature=
 > place but is no longer read; on first launch the entry for your current
 > model is copied into your profile once.
 
+### Limits Section
+
+| Field | Description | Default |
+|-------|-------------|---------|
+| **Max Output Tokens** | Maximum number of tokens the LLM can generate per response. Range: 256--262,144. This controls output length only, not the context window. | 4096 |
+| **Context Window** | Context window size in tokens. Older messages are automatically compacted when the conversation exceeds this limit. Set to your model's context limit, or lower to control API costs (e.g., 200,000 for Claude to avoid the expensive >200k tier). Range: 4,000--1,000,000. | 20,000 |
+| **Max tool-loop turns (0 = endless)** | Upper bound on how many tool-call iterations the agent may run per user message. `0` disables the bound entirely -- the only brake is then the **Stop** button. Use a small number to cap token spend, `0` to let agentic test loops run until they're done. | 30 |
+| **Code execution timeout** | Wall-clock budget (seconds) for running a single generated code block, applied to both the headless sandbox pre-check and the live execution. Raise it for heavy operations on large or detailed models -- e.g. scaling an imported solid via `Shape.transformGeometry`, whose cost grows with the model's face count -- which can otherwise exceed the limit and be cancelled. Range: 5--600. Added in v0.16.1-alpha; default returned to 30 in v0.16.2-alpha once the underlying sandbox hang was fixed (issue [#14](https://github.com/ghbalf/freecad-ai/issues/14)). | 30 |
+
 ### Behavior Section
 
 | Field | Description | Default |
 |-------|-------------|---------|
-| **Model supports tool calling** | When checked, the assistant uses structured tool calls in Act mode. When unchecked, falls back to generating Python code directly. Uncheck this for models that don't support OpenAI-style function calling. | On |
+| **Use tool calling** | When checked, the assistant uses structured tool calls in Act mode. When unchecked, falls back to generating Python code directly. Uncheck this for models that don't support OpenAI-style function calling. | On |
 | **Auto-execute code in Act mode** | When checked, the assistant executes tool calls immediately without asking for confirmation. When unchecked, each tool call shows a confirmation dialog. | Off |
-| **Max tool-loop turns (0 = endless)** | Upper bound on how many tool-call iterations the agent may run per user message. `0` disables the bound entirely -- the only brake is then the **Stop** button. Use a small number to cap token spend, `0` to let agentic test loops run until they're done. | 30 |
-| **Code execution timeout** | Wall-clock budget (seconds) for running a single generated code block, applied to both the headless sandbox pre-check and the live execution. Raise it for heavy operations on large or detailed models -- e.g. scaling an imported solid via `Shape.transformGeometry`, whose cost grows with the model's face count -- which can otherwise exceed the limit and be cancelled. Range: 5--600. Added in v0.16.1-alpha; default returned to 30 in v0.16.2-alpha once the underlying sandbox hang was fixed (issue [#14](https://github.com/ghbalf/freecad-ai/issues/14)). | 30 |
 | **Thinking** | Controls LLM reasoning chains. See the Thinking Mode section below. | Off |
 | **Strip thinking from conversation history** | Tristate checkbox that controls whether thinking/reasoning content is removed from previous turns before sending to the API. See Strip Thinking History below. | Auto-detect |
 | **Keep model reasoning in conversation history** | Stores each turn's reasoning and re-sends it with that turn. See Keeping Model Reasoning below. | On |
@@ -269,7 +269,8 @@ one scrolling dialog:
   Hooks, and the Editor checkbox.
 - **MCP** — MCP Servers and the Built-in MCP Server group.
 
-*Default Mode* is gone from both UIs: the chat panel's Plan/Act dropdown is
+*Default Mode* is gone from Preferences, where it used to live on its own
+(the Settings dialog never had it): the chat panel's Plan/Act dropdown is
 the only control now, so a value left behind in Preferences could no longer
 quietly disagree with it.
 
