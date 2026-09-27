@@ -12,13 +12,13 @@ Open the settings dialog in any of these ways:
 - **Toolbar**: click the "AI Settings" button in the FreeCAD AI toolbar
 - **Chat panel footer**: click the gear icon at the bottom of the chat dock widget
 
-The dialog has sections for: LLM Provider, Utility models, Model Parameters, System Prompt, Behavior, Tool Reranking, MCP Servers, Editor, User Tools, Skills, Hooks, and a Test Connection button. The form is taller than the dialog and scrolls; the screenshots below tile it top to bottom.
+The dialog has sections for: LLM Provider, Utility models, Model Parameters, Test Connection, Limits, Behavior, System Prompt, Tool Reranking, User Tools, Skills, Hooks, Editor, MCP Servers, and Built-in MCP Server. The form is taller than the dialog and scrolls; the screenshots below tile it top to bottom. This is the same content, in the same four groupings (Provider, Behavior, Tools, MCP), that **Edit → Preferences → FreeCAD AI** shows — see [FreeCAD Preferences Page](#freecad-preferences-page) below.
 
-![Settings dialog — LLM Provider, Utility models, Model Parameters, System Prompt](images/settings-dialog.png)
+![Settings dialog — LLM Provider, Utility models, Model Parameters, Test Connection, Limits, Behavior](images/settings-dialog.png)
 
-![Settings dialog — Behavior, Tool Reranking, MCP Servers, Editor](images/settings-dialog-2.png)
+![Settings dialog — Limits, Behavior, System Prompt, Tool Reranking, User Tools, Skills](images/settings-dialog-2.png)
 
-![Settings dialog — MCP Servers, Editor, User Tools, Skills, Hooks](images/settings-dialog-3.png)
+![Settings dialog — User Tools, Skills, Hooks, Editor, MCP Servers, Built-in MCP Server](images/settings-dialog-3.png)
 
 ### LLM Provider Section
 
@@ -251,35 +251,44 @@ After verifying, click **Save** to persist settings or **Cancel** to discard cha
 
 Starting in v0.12.0-alpha, FreeCAD AI also registers a native preferences page at **Edit → Preferences → FreeCAD AI**, following the convention used by every workbench listed in the FreeCAD Addon Manager. This is in addition to (not a replacement for) the AI Settings dialog described above.
 
-### What the preferences page exposes
+### What each page exposes
 
-Since issue #99, the preferences page embeds the same *LLM Provider* and
-*Utility models* sections as the Settings dialog — one shared widget, so the
-two views can no longer show different providers or different profiles:
+Since issue #101, Preferences is no longer a subset of the Settings dialog —
+it is the same four pages, built from the same widgets, just opened one at a
+time in FreeCAD's own multi-page Preferences window instead of stacked in
+one scrolling dialog:
 
-- Profiles, with **New** / **Rename** / **Delete** and **Use this profile for chat**
-- **Provider**, **API Key**, **Base URL**, **Model** and **Vision** for whichever profile you have open
-- The four utility-model dropdowns (context compaction, skill evaluation, tool optimisation, tool reranking)
+- **Provider** — profiles (**New** / **Rename** / **Delete** / **Use this
+  profile for chat**), **Provider**, **API Key**, **Base URL**, **Model** and
+  **Vision** for whichever profile you have open, the four utility-model
+  dropdowns, the Model Parameters table, and **Test Connection**.
+- **Behavior** — the *Limits* group (**Max Output Tokens**, **Context
+  Window**, **Max tool-loop turns**, **Code execution timeout**), the
+  Behavior checkboxes, **Thinking**, viewport capture, and **System Prompt**.
+- **Tools** — Tool Reranking (with **Test Reranker**), User Tools, Skills,
+  Hooks, and the Editor checkbox.
+- **MCP** — MCP Servers and the Built-in MCP Server group.
 
-Below the shared widget, a **Behavior** group covers what used to be the
-whole page: **Default Mode** (`plan` / `act`), **Thinking** (`off` / `on` /
-`extended`), **Max Output Tokens** (256–262144 — the old page capped at
-32768), and **Enable Tool Calling**. A hint at the bottom points to the
-gear-icon Settings dialog for everything else it doesn't show: MCP servers,
-tool reranking, viewport capture, model parameters, system prompt.
+*Default Mode* is gone from both UIs: the chat panel's Plan/Act dropdown is
+the only control now, so a value left behind in Preferences could no longer
+quietly disagree with it.
 
-> **Saving is precise.** An OK or Apply that changed nothing on this page
-> writes nothing back — only the Behavior fields you actually edited are
-> saved. If a profile's Base URL still holds a placeholder like
-> `{ACCOUNT_ID}`, the page saves anyway and then warns; it cannot veto
-> FreeCAD's own OK.
+> **Saving is still precise.** FreeCAD calls every registered page's save
+> method on every OK or Apply, whether you opened that page or not — that is
+> how four pages, visited one at a time, still add up to one save. Each page
+> writes only the fields it actually changed: an OK on the Tools page never
+> touches your Provider profile, and an unedited Model Parameters preview (a
+> provider default, or the global temperature, shown for a profile with none
+> of its own) is never written back as an override. If a profile's Base URL
+> still holds a placeholder like `{ACCOUNT_ID}`, the Provider page saves
+> anyway and then warns; it cannot veto FreeCAD's own OK.
 
 ### How the two UIs stay in sync
 
-They no longer sync through a bridge — they edit the same profiles, in the
-same `config.json`, through the same widget code. A save from either place
-notifies the chat panel directly, so an update made in Preferences shows up
-in chat immediately, the same as a Settings-dialog save always did.
+They share the same four page classes — not a bridge, the same widget code
+editing the same `config.json`. A save from either place notifies the chat
+panel directly, so an update made in Preferences shows up in chat
+immediately, the same as a Settings-dialog save always did.
 
 **FreeCAD's parameter store no longer holds FreeCAD AI settings.** Through
 v0.30.0-alpha, 8 basic fields were mirrored into
@@ -294,7 +303,10 @@ than overwriting a broken file. Scripts reading
 
 ### Why two UIs?
 
-The Addon Manager workflow assumes every workbench has an Edit → Preferences entry — that's what users look for first. The AI Settings dialog predates the Addon Manager work and still holds sections the Preferences page has no room for (Model Parameters, System Prompt, Tool Reranking, MCP Servers, Editor, User Tools, Skills, Hooks). Both stay.
+Now that both show everything, the split is purely about discoverability.
+The Addon Manager convention has users look for an Edit → Preferences entry
+first; the gear-icon dialog stays for anyone already in the chat panel who
+would rather not leave it. Nothing in either one is exclusive to it anymore.
 
 ---
 
