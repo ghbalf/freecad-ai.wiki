@@ -12,11 +12,11 @@ Open the settings dialog in any of these ways:
 - **Toolbar**: click the "AI Settings" button in the FreeCAD AI toolbar
 - **Chat panel footer**: click the gear icon at the bottom of the chat dock widget
 
-The dialog has sections for: LLM Provider, Utility models, Model Parameters, Test Connection, Limits, Behavior, System Prompt, Tool Reranking, User Tools, Skills, Hooks, Editor, MCP Servers, and Built-in MCP Server. The form is taller than the dialog and scrolls; the screenshots below tile it top to bottom. This is the same content, in the same four groupings (Provider, Behavior, Tools, MCP), that **Edit → Preferences → FreeCAD AI** shows — see [FreeCAD Preferences Page](#freecad-preferences-page) below.
+The dialog has sections for: LLM Provider, Utility models, Fallback profiles, Model Parameters, Test Connection, Limits, Behavior, System Prompt, Tool Reranking, User Tools, Skills, Hooks, Editor, MCP Servers, and Built-in MCP Server. The form is taller than the dialog and scrolls; the screenshots below tile it top to bottom. This is the same content, in the same four groupings (Provider, Behavior, Tools, MCP), that **Edit → Preferences → FreeCAD AI** shows — see [FreeCAD Preferences Page](#freecad-preferences-page) below.
 
-![Settings dialog — LLM Provider, Utility models, Model Parameters, Test Connection, Limits, Behavior](images/settings-dialog.png)
+![Settings dialog — LLM Provider, Utility models, Fallback, Model Parameters, Test Connection, Limits](images/settings-dialog.png)
 
-![Settings dialog — Limits, Behavior, System Prompt, Tool Reranking, User Tools, Skills](images/settings-dialog-2.png)
+![Settings dialog — Limits, Behavior, System Prompt, Tool Reranking, User Tools](images/settings-dialog-2.png)
 
 ![Settings dialog — User Tools, Skills, Hooks, Editor, MCP Servers, Built-in MCP Server](images/settings-dialog-3.png)
 
@@ -74,6 +74,39 @@ throwaway work on a cheap or local one.
 
 Deleting a profile that a utility points at silently returns that utility to
 inherit, so no dropdown can be left aimed at something that no longer exists.
+
+### Fallback profiles Section
+
+**Fallback when the chat model can't be reached** is an ordered list of
+profiles. When a request fails before its first token, the next profile
+in the list is tried; the list is walked **once** per turn, starting at
+the chat profile. Pick a profile and press **Add**; **Remove**, **Up**
+and **Down** edit the order. An empty list means the feature is off.
+
+- **What counts as a failure.** No connection, DNS failure, timeout,
+  HTTP 5xx and HTTP 429 mean "couldn't be reached". HTTP 400/401/403/404
+  mean "refused" — usually a wrong key or model name — and are shown as a
+  warning before the next profile is tried. A failure after the reply has
+  started ends the turn as before.
+- **Forward only.** Once a profile has answered, the rest of the turn
+  (every tool round) stays on it. A profile that failed is not retried in
+  the same turn; the next turn starts at the chat profile again.
+- **Capabilities.** A profile without tool calling is skipped in Act
+  mode; a profile without vision is skipped when the turn sends images.
+  The skip is logged.
+- **Rate limits.** Only the last profile that can be tried waits and
+  retries on HTTP 429; the others hand over at once.
+- **Cost.** A paid profile in this list is used without asking. Putting
+  it on the list is the consent.
+- **Where to see it.** The Report view logs every attempt
+  (`FreeCAD AI: local-qwen failed — connection refused; trying
+  claude-work`), the chat shows a short note above the reply, and the
+  session log records `fallback_attempts`.
+- **Stop** works during the walk. If a request hangs in connect or read,
+  the input comes back after 2 s and the stuck request finishes unheard.
+- **Known limit.** Compaction still uses the chat profile's threshold. A
+  fallback with a smaller context window answers "context too long" with
+  a 400, which is treated as refused, and the next profile is tried.
 
 ### Model Parameters Section
 
