@@ -208,7 +208,7 @@ claude mcp add --transport http freecad http://127.0.0.1:3000/mcp \
 
 **Allowed Host headers** was added in v0.23.0-alpha (issue
 [#60](https://github.com/ghbalf/freecad-ai/issues/60)); the **bearer
-token** in the next release (issue
+token** in v0.24.0-alpha (issue
 [#59](https://github.com/ghbalf/freecad-ai/issues/59)).
 
 ### Editor Section
