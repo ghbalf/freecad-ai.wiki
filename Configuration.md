@@ -39,6 +39,7 @@ cheap model can sit beside an expensive one.
 | **Model** | The model name to use. Auto-filled with the provider's recommended default. |
 | **Vision** | Whether *this profile's* model can process images natively. Auto-detected by **Test Connection**, or ticked by hand. A **Reset** button appears once you override it, returning to the detected value. See [Vision Routing](#vision-routing). |
 | **Compact above** | Compaction threshold for *this profile's* model: older messages are summarised once a conversation on it is estimated above this many tokens. **Use global** (the default) takes the value from Behavior → Limits. Values typed below 4,000 are raised to 4,000. The threshold always comes from the chat profile, even when compaction runs on a utility profile. |
+| **Thinking** | This profile's thinking value, sent to the vendor as typed. **Use global** (the default) follows the Behavior page; **Model default** sends no thinking field; the list offers the vendor's usual levels, and any other value can be typed. See [Setting up thinking for a model](#setting-up-thinking-for-a-model). |
 
 Nothing you edit here reaches `config.json` until you press **Save**. Adding,
 renaming, deleting and editing profiles all happen on a working copy, so
@@ -150,7 +151,7 @@ Providers can ship recommended defaults (e.g., Moonshot ships with `temperature=
 |-------|-------------|---------|
 | **Use tool calling** | When checked, the assistant uses structured tool calls in Act mode. When unchecked, falls back to generating Python code directly. Uncheck this for models that don't support OpenAI-style function calling. | On |
 | **Auto-execute code in Act mode** | When checked, the assistant executes tool calls immediately without asking for confirmation. When unchecked, each tool call shows a confirmation dialog. | Off |
-| **Thinking** | Controls LLM reasoning chains. See the Thinking Mode section below. | Off |
+| **Thinking (default for profiles)** | Controls LLM reasoning chains for every profile whose own **Thinking** is left on *Use global*. See the Thinking Mode section below. | Off |
 | **Strip thinking from conversation history** | Tristate checkbox that controls whether thinking/reasoning content is removed from previous turns before sending to the API. See Strip Thinking History below. | Auto-detect |
 | **Keep model reasoning in conversation history** | Stores each turn's reasoning and re-sends it with that turn. See Keeping Model Reasoning below. | On |
 | **Viewport capture** | Automatically attach viewport screenshots to chat messages. `Off` = disabled, `Every Message` = always, `After Changes` = only when tools modify the document. | Off |
@@ -275,7 +276,7 @@ Detection results belong to **the profile that was probed** — Test Connection 
 
 You only need to re-test a profile when you change its provider or model: editing either clears that profile's detection automatically, and leaves every other profile's alone.
 
-The test uses whatever values are currently in the dialog — you do not need to save first — and writes nothing into the live configuration: testing a profile that is not the active one cannot leak its endpoint, key or model into the active profile, and **Cancel** afterwards leaves everything as it was (issue [#76](https://github.com/ghbalf/freecad-ai/issues/76), fixed in v0.26.0-alpha). Max output tokens and thinking come from the saved settings, except that a valid `max_tokens` row in the profile's Model Parameters table is used as the cap, as it is in chat.
+The test uses whatever values are currently in the dialog — you do not need to save first — and writes nothing into the live configuration: testing a profile that is not the active one cannot leak its endpoint, key or model into the active profile, and **Cancel** afterwards leaves everything as it was (issue [#76](https://github.com/ghbalf/freecad-ai/issues/76), fixed in v0.26.0-alpha). Max output tokens come from the saved settings, except that a valid `max_tokens` row in the profile's Model Parameters table is used as the cap, as it is in chat. Thinking is the profile's own value as currently shown, or the saved global one when the profile uses the global, so a level the model refuses fails here with the vendor's message rather than mid-chat.
 
 After verifying, click **Save** to persist settings or **Cancel** to discard changes.
 
@@ -294,7 +295,7 @@ one scrolling dialog:
 
 - **Provider** — profiles (**New** / **Rename** / **Delete** / **Use this
   profile for chat**), **Provider**, **API Key**, **Base URL**, **Model** and
-  **Vision** for whichever profile you have open, the four utility-model
+  **Vision** and **Thinking** for whichever profile you have open, the four utility-model
   dropdowns, the Model Parameters table, and **Test Connection**.
 - **Behavior** — the *Limits* group (**Max Output Tokens**, **Compact
   above**, **Max tool-loop turns**, **Code execution timeout**), the
@@ -594,6 +595,7 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
       "model": "qwen3-coder-next",
       "params": {"temperature": 0.6, "top_p": 0.95},
       "context_window": null,
+      "thinking": null,
       "vision_detected": false,
       "vision_override": null,
       "tools_detected": true,
@@ -662,6 +664,7 @@ compacts at the top-level `context_window`.
 | `profiles.<label>.tools_detected` | boolean or null | `null` | Result of this profile's tool-calling probe (Ollama `/api/show` only). When set, it overrides the provider's static capability flag for `supports_tools`. |
 | `profiles.<label>.thinking_detected` | boolean or null | `null` | Result of this profile's thinking probe (Ollama only). Informational; thinking mode is configured by the `thinking` field. |
 | `profiles.<label>.context_window` | integer or null | `null` | Compaction threshold for this profile; `null` = the global `context_window`. Client-side only, never sent to the provider. Read from the active (chat) profile only. |
+| `profiles.<label>.thinking` | string or null | `null` | This profile's thinking value, sent verbatim. `null` = use the global `thinking`. `"default"` = send no thinking field. `"off"`/`"on"`/`"extended"` mean what they mean globally. Surrounding whitespace is stripped; a non-string is ignored with a warning. |
 | `active_profile` | string | first profile | Label of the profile chat uses. A label that names no profile falls back to the first one rather than raising. |
 | `utility_profiles` | object | `{}` | Maps a utility to a profile label. Keys: `compaction`, `skill_eval`, `tool_optimize`, `rerank`. A missing key means "inherit the active profile", so only real overrides are stored. |
 | `provider_keys` | object | `{}` | Vendor-wide default API keys, keyed by vendor name, used when a profile's own `api_key` is empty. Hand-written only — nothing in the GUI writes here. |
@@ -675,7 +678,7 @@ compacts at the top-level `context_window`.
 | `max_retries` | integer | `3` | Number of times to retry a failed tool call before giving up. |
 | `execution_timeout` | integer | `30` | Wall-clock budget (seconds) for executing a single generated code block, applied to both the sandbox pre-check and live execution. Raise it for heavy geometry operations on large/detailed models (e.g. scaling). Range: 5--600. |
 | `enable_tools` | boolean | `true` | When `true`, the assistant uses structured tool calls. When `false`, it falls back to generating raw Python code. |
-| `thinking` | string | `"off"` | LLM reasoning mode. `"off"` = no reasoning (fastest). `"on"` = standard thinking. `"extended"` = extended thinking with higher token budget. See Thinking Mode below. |
+| `thinking` | string | `"off"` | Default LLM reasoning mode for profiles whose own `thinking` is `null`. `"off"` = no reasoning (fastest). `"on"` = standard thinking. `"extended"` = extended thinking with higher token budget. See Thinking Mode below. |
 | `preserve_reasoning_history` | boolean | `true` | Whether each turn's `reasoning_content` is stored and re-sent with that turn. `false` restores pre-v0.27.0-alpha behaviour. Overridden by `strip_thinking_history`, and forced on by `optimize_prompt_caching`. See Keeping Model Reasoning below. |
 | `strip_thinking_history` | boolean or null | `null` | Whether to strip thinking/reasoning content from conversation history. `null` = auto-detect by model name (Gemma strips), `true` = always strip, `false` = never strip. See Strip Thinking History below. |
 | `viewport_capture` | string | `"off"` | Auto-capture viewport screenshots. `"off"` = disabled. `"every_message"` = attach screenshot with every message. `"after_changes"` = attach after tool calls modify the document. Can be overridden per-session via the Capture button. |
@@ -745,11 +748,40 @@ Thinking mode enables the LLM to show its reasoning process before producing a f
 
 How thinking is implemented depends on the provider:
 
-- **Anthropic**: uses the `thinking` block with `budget_tokens` and the beta header.
-- **OpenAI**: uses the `reasoning_effort` parameter.
-- **Ollama (qwen3)**: uses `/think` and `/no_think` tags in the system prompt.
+- **Anthropic, current models** (Sonnet 5, Opus 5.5 and later): adaptive thinking with `output_config.effort` (On = `medium`, Extended = `high`); no temperature is sent unless the profile's parameters set one.
+- **Anthropic, older models** (Claude 4.x and earlier): the `thinking` block with `type: enabled`, `budget_tokens`, temperature 1 and the interleaved-thinking beta header.
+- **OpenAI-style providers**: the `reasoning_effort` parameter (On = `medium`, Extended = `high`), sent only when no tools are sent.
+- **Ollama**: additionally `/think` and `/no_think` tags in the system prompt.
 
 Not all models support thinking. If your model does not support it, the setting is silently ignored.
+
+This page's setting is the default. Each profile can override it — see the next section.
+
+### Setting up thinking for a model
+
+Each profile can carry its own thinking value (Settings → Provider → **Thinking**). The workbench sends it to the vendor exactly as typed and does not check it — the vendor does, and its error message lists what it accepts.
+
+| Value | Anthropic | OpenAI-style (incl. Ollama) |
+|---|---|---|
+| *Use global* | the Behavior page's setting | the Behavior page's setting |
+| *Model default* | no thinking field | no `reasoning_effort` |
+| `off` | same as the global Off | same as the global Off |
+| a word (`low`, `xhigh`, `none` …) | adaptive thinking, `effort: <word>` | `reasoning_effort: <word>`, also in Act mode |
+| a number (`8000`) | `budget_tokens: 8000` | sent as typed (vendors reject it) |
+
+A good way to tune a model:
+
+1. **Take the profile out of the fallback list** while testing, so a rejected value fails visibly instead of silently falling through to the next profile.
+2. Start with **Model default** and press **Test Connection**.
+3. Try levels one at a time with Test Connection; it sends the profile's value.
+4. **Raise the profile's `max_tokens` row.** Reasoning counts against the output cap; a small cap gives empty answers (qwen3:8b at `low` used all 8000 tokens on reasoning).
+5. Put the profile back in the fallback list.
+
+Known quirks (probed September 2026):
+
+- gpt-oss on Ollama still reasons at `none`.
+- Claude Haiku 4.5 rejects levels — give it a budget number.
+- Claude Sonnet 5 and Opus 5.5 reject budget numbers — give them a level.
 
 ---
 
