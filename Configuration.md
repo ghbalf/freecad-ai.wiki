@@ -18,7 +18,7 @@ The dialog has sections for: LLM Provider, Utility models, Fallback profiles, Mo
 
 ![Settings dialog — Limits, Behavior, System Prompt, Tool Reranking, User Tools](images/settings-dialog-2.png)
 
-![Settings dialog — User Tools, Skills, Hooks, Editor, MCP Servers, Built-in MCP Server](images/settings-dialog-3.png)
+![Settings dialog — Skills, Hooks, Editor, MCP Servers, Built-in MCP Server](images/settings-dialog-3.png)
 
 ### LLM Provider Section
 
@@ -251,9 +251,11 @@ Shows all installed skills (built-in and user-created) with status indicators:
 - `✓` **built-in** -- using the repo's version (or user copy matches built-in)
 - `⚠` **modified** -- user copy in `<FreeCADAI dir>/skills/` differs from the built-in version. This can happen when the workbench is updated but the user copy is stale.
 - `☆` **user** -- user-created skill with no built-in equivalent
+- `↗` **external** -- skill from an extra skill folder (see below)
 
 - **Reset to Built-in** -- deletes the user copy and reverts to the built-in version. Only available for skills that have both a user copy and a built-in version.
 - **Refresh** -- re-scans both skill directories and updates the list.
+- **Extra skill folders** -- one path per line (or **Browse...**) for skills installed for other agents, e.g. `~/.claude/skills`. Empty by default. Precedence: built-in < extra folders < user skills folder. Only add folders you trust: their Python scripts run inside FreeCAD. See [[Skills-Reference]].
 
 ### Test Connection
 

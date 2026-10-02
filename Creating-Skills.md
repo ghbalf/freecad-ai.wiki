@@ -4,17 +4,20 @@ This guide explains how to create your own skills for FreeCAD AI. Skills are the
 
 ## Skill Directory Structure
 
-Each skill lives in its own directory under `<FreeCADAI dir>/skills/`:
+Each skill lives in its own directory under `<FreeCADAI dir>/skills/`. FreeCAD AI reads the open [Agent Skills](https://agentskills.io) format, so a skill written for Claude Code, Codex or Gemini CLI loads here unchanged, and the reverse.
 
 ```
 <FreeCADAI dir>/skills/
   my-skill/
-    SKILL.md          # Required: LLM instructions
+    SKILL.md          # Required: frontmatter + instructions
     VALIDATION.md     # Optional: geometry validation rules
-    handler.py        # Optional: Python handler
-    references/       # Optional: additional docs loaded on demand
+    handler.py        # Optional: Python handler (FreeCAD AI only)
+    references/       # Optional: documents loaded on demand
       dimensions.md
-      materials.md
+      tables/m3.md
+    scripts/          # Optional: Python scripts run inside FreeCAD
+      make_bracket.py
+    assets/           # Optional: templates, data
 ```
 
 The directory name becomes the slash command. A directory named `mounting-bracket` creates the command `/mounting-bracket`.
@@ -23,11 +26,23 @@ The directory name becomes the slash command. A directory named `mounting-bracke
 - The directory must contain a `SKILL.md` file. Directories without this file are ignored.
 - The directory name should be short, lowercase, and hyphen-separated (e.g., `thread-insert`, `snap-joint`, `cable-clip`).
 - `handler.py` is optional. If present, it must contain an `execute(args)` function.
-- `references/` is optional. Use it for detailed reference data (dimension tables, material properties) to keep SKILL.md concise.
+
+### Files and relative links
+
+Every file in the skill folder can be read by the model with `use_skill(name, resource=...)`, using its relative POSIX path (`references/tables/m3.md`, `forms.md`). So link to files from SKILL.md exactly as you would for any other agent:
+
+```markdown
+For metric thread dimensions, read [the M3 table](references/tables/m3.md).
+```
+
+- Limits: 100 KB per file (longer files are cut, with a note), 500 files per skill.
+- Binary files are refused; they are meant for your scripts.
+- The old short keys (`resource='m3'` for `references/m3.md`) still work.
+- The manifest the model sees groups the files into Documents, Scripts and Assets.
 
 ## Writing SKILL.md
 
-The SKILL.md file is the core of every skill. When the user invokes the skill, this file's contents are injected into the LLM's system prompt. The LLM then follows the instructions to build the model using tool calls.
+The SKILL.md file is the core of every skill. When the user invokes the skill, this file's body (without the frontmatter) is injected into the LLM's system prompt. The LLM then follows the instructions to build the model using tool calls.
 
 ### YAML Frontmatter (Optional)
 
@@ -44,7 +59,11 @@ description: Create parametric mounting brackets with configurable hole patterns
 Construction instructions here...
 ```
 
-The `description` field is preferred over body-text extraction and supports longer, more descriptive text. This description appears in the system prompt so the LLM knows what skills are available. The `name` field is informational (the directory name is always used for the trigger command).
+The `description` field is preferred over body-text extraction. The full text is kept (up to 1024 characters), and the skill list in the system prompt shows the first 300 characters, so put the "use when..." trigger first. The `name` field is informational (the directory name is always used for the trigger command).
+
+FreeCAD AI parses a small, standard-library subset of YAML: plain, quoted and `>`/`|` block strings, and simple lists. Other keys (`license`, `compatibility`, `metadata`, `allowed-tools`) are accepted but `allowed-tools` is **not enforced**.
+
+**The frontmatter is not sent to the model** when the skill is invoked; only the body below it is. The model already sees the name and description in the skill list.
 
 If no frontmatter is present, the description is extracted from the first non-empty, non-heading line of the SKILL.md body.
 
@@ -172,6 +191,22 @@ Create a rectangular box with filleted edges.
 - If R is too large (> min(L,W,H)/2), FreeCAD will fail. Warn the user.
 - Fillet radius must be > 0. If user requests R=0, skip step 3.
 ```
+
+## Scripts
+
+Python files in the skill (usually `scripts/`) can be run inside FreeCAD by the model with the `run_skill_script` tool:
+
+```
+run_skill_script(skill="my-skill", script="scripts/make_bracket.py", args=["40", "20"])
+```
+
+- Only `.py` files run. Other script types (shell, etc.) can be read but not executed.
+- The script runs as `__main__` with `sys.argv` (`[script, *args]`) and `__file__` set, so the usual `if __name__ == "__main__":` pattern and argument parsing work.
+- Scripts can import sibling modules from their own folder.
+- `sys.exit(0)` is success. `sys.exit(n)` with `n != 0` is reported to the model as an error.
+- Safety: outside [[Dangerous-Mode]], **every** `.py` in the skill is validated by the same checks as `execute_code` before anything runs, and the skill is refused if it contains code the validator cannot see: `.so`/`.pyd` modules, a `.pyc` outside `__pycache__`, a `.py` file or directory that is a symlink pointing outside the skill, or 500 or more files. Dangerous mode skips this validation.
+
+`handler.py` (below) is the FreeCAD AI-specific way to run code when the user types `/my-skill`; `scripts/` is the portable way, driven by the model.
 
 ## Writing handler.py (Optional)
 

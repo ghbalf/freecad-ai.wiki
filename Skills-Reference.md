@@ -533,3 +533,28 @@ This is a helper skill that reads an existing skill's SKILL.md, analyzes the geo
 ---
 
 Next: [[Creating Skills]] | [[Skills]] | [[Tool Reference]]
+
+---
+
+## Using skills from other agents
+
+Skills follow the open Agent Skills format, so skills installed for Claude Code, Codex, Gemini CLI and similar tools can be used here without changes.
+
+Other harnesses' skill folders are **not** discovered automatically. Add them in **Settings -> Tools -> Skills** (the *Extra skill folders* field, one path per line, with a *Browse...* button), in **Edit -> Preferences**, or as `extra_skill_dirs` in `config.json`:
+
+```json
+"extra_skill_dirs": ["~/.claude/skills"]
+```
+
+- Empty by default; `~` is expanded when the setting is read. Missing or unreadable folders are skipped.
+- Precedence when names collide: built-in < extra folders (in list order) < your own `<FreeCADAI dir>/skills/` (so a skill of the same name in your user folder wins).
+- Skills from extra folders are tagged with an arrow in the Skills list, with their compatibility shown in a tooltip.
+- `allowed-tools` in a skill's frontmatter is ignored (not enforced).
+
+> **Trust warning:** only add folders you trust. Their Python scripts run inside FreeCAD with the same access as any macro (outside [[Dangerous-Mode]] they are checked by the code validator first, which is a safety net, not a guarantee).
+
+There is no installing from URLs; copy or clone the folder yourself.
+
+### Using our skills in other agents
+
+The built-in skills are valid Agent Skills (a unit test enforces it), so you can copy a skill folder into `~/.claude/skills/` and use it in Claude Code. This is most useful together with the [[MCP-Integration]] server, which gives that agent the FreeCAD tools the skill's instructions refer to. The macOS and Windows paths for other harnesses' skill folders are untested by the maintainer (Linux only).
