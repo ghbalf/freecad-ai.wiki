@@ -246,15 +246,15 @@ See [[Creating Custom Tools]] for the function convention and examples.
 
 ### Skills Section
 
-Shows all installed skills (built-in and user-created) with status indicators:
+Shows all installed skills (built-in, user-created and from extra folders) with status indicators:
 
 - `✓` **built-in** -- using the repo's version (or user copy matches built-in)
 - `⚠` **modified** -- user copy in `<FreeCADAI dir>/skills/` differs from the built-in version. This can happen when the workbench is updated but the user copy is stale.
 - `☆` **user** -- user-created skill with no built-in equivalent
 - `↗` **external** -- skill from an extra skill folder (see below)
 
-- **Reset to Built-in** -- deletes the user copy and reverts to the built-in version. Only available for skills that have both a user copy and a built-in version.
-- **Refresh** -- re-scans both skill directories and updates the list.
+- **Reset to Built-in** -- deletes the copy in your skills folder (`<FreeCADAI dir>/skills/`) for a skill that also has a built-in version. If the same skill name also exists in an extra skill folder, that external copy takes over, not the built-in one. Only available for skills that have both a user copy and a built-in version.
+- **Refresh** -- re-scans the built-in, extra and user skill directories and updates the list.
 - **Extra skill folders** -- one path per line (or **Browse...**) for skills installed for other agents, e.g. `~/.claude/skills`. Empty by default. Precedence: built-in < extra folders < user skills folder. Only add folders you trust: their Python scripts run inside FreeCAD. See [[Skills-Reference]].
 
 ### Test Connection

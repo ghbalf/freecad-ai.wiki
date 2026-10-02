@@ -4,7 +4,7 @@ This guide explains how to create your own skills for FreeCAD AI. Skills are the
 
 ## Skill Directory Structure
 
-Each skill lives in its own directory under `<FreeCADAI dir>/skills/`. FreeCAD AI reads the open [Agent Skills](https://agentskills.io) format, so a skill written for Claude Code, Codex or Gemini CLI loads here unchanged, and the reverse.
+Each skill lives in its own directory under `<FreeCADAI dir>/skills/`. FreeCAD AI reads the open [Agent Skills](https://agentskills.io) format, so a skill written for Claude Code, Codex or Gemini CLI loads here unchanged, and our built-in skills work there too.
 
 ```
 <FreeCADAI dir>/skills/
@@ -197,14 +197,14 @@ Create a rectangular box with filleted edges.
 Python files in the skill (usually `scripts/`) can be run inside FreeCAD by the model with the `run_skill_script` tool:
 
 ```
-run_skill_script(skill="my-skill", script="scripts/make_bracket.py", args=["40", "20"])
+run_skill_script(skill="my-skill", script="scripts/make_bracket.py", args="40 20")
 ```
 
 - Only `.py` files run. Other script types (shell, etc.) can be read but not executed.
 - The script runs as `__main__` with `sys.argv` (`[script, *args]`) and `__file__` set, so the usual `if __name__ == "__main__":` pattern and argument parsing work.
 - Scripts can import sibling modules from their own folder.
 - `sys.exit(0)` is success. `sys.exit(n)` with `n != 0` is reported to the model as an error.
-- Safety: outside [[Dangerous-Mode]], **every** `.py` in the skill is validated by the same checks as `execute_code` before anything runs, and the skill is refused if it contains code the validator cannot see: `.so`/`.pyd` modules, a `.pyc` outside `__pycache__`, a `.py` file or directory that is a symlink pointing outside the skill, or 500 or more files. Dangerous mode skips this validation.
+- Safety: outside [[Dangerous-Mode]], every `.py` in the script's own folder (and its subfolders, including `node_modules`, `__pycache__` and hidden ones) is validated by the same checks as `execute_code` before anything runs. That folder is what the script can import from; `.py` files elsewhere in the skill are not checked. The script is refused if that folder contains code the validator cannot see: `.so`/`.pyd` modules, a `.pyc` outside `__pycache__`, a `.py` file or directory that is a symlink pointing outside the skill, or 500 or more files in it. Dangerous mode skips this validation.
 
 `handler.py` (below) is the FreeCAD AI-specific way to run code when the user types `/my-skill`; `scripts/` is the portable way, driven by the model.
 
