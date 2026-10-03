@@ -1532,6 +1532,29 @@ Run arbitrary Python code in FreeCAD's Python interpreter. This is the fallback 
 
 ---
 
+### execute_code_headless
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `code` | string | **Yes** | -- | Python code to run |
+| `timeout` | integer | No | 600 | Seconds before the process is killed |
+
+Runs Python in a separate FreeCAD console process. Use it instead of
+`execute_code` for jobs that take long enough to freeze the GUI (heavy
+booleans, batch exports, analyses), or that might crash FreeCAD.
+
+- Works on a **copy** of the active document (unsaved edits included); the
+  open document is never changed. To change the model, use `execute_code`.
+- Write result files under `WORK_DIR`. Each run has its own folder under
+  `<config dir>/headless/`; the last 20 are kept.
+- `timeout` (default 600 s) kills the process, and so does the chat's Stop
+  button. Some MCP clients give up after about 60 s, so pass a smaller
+  timeout for quick jobs.
+- `FreeCADGui` is the same stub as in the `execute_code` sandbox pre-check:
+  view calls do nothing, and `Gui.Selection` does not exist.
+
+---
+
 ### run_macro
 
 Run an existing FreeCAD macro file and return its console output (`stdout`/`stderr`). Use this when the user already has a macro on disk -- for example, an AI-authored test harness whose results you want to read directly. For inline code you are writing yourself, use [`execute_code`](#execute_code) instead.
