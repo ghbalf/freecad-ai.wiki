@@ -1555,6 +1555,32 @@ booleans, batch exports, analyses), or that might crash FreeCAD.
 
 ---
 
+### run_fem_analysis
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `analysis` | string | No | "" | Analysis name or label; empty means the only analysis in the document |
+| `mesh_size` | string | No | "" | Max element size for the Gmsh mesh, e.g. `"3 mm"`; empty keeps the mesh's setting, or 1/20 of the part size for a new mesh |
+| `timeout` | integer | No | 600 | Seconds before the solve is killed |
+
+Solves an existing FEM analysis with CalculiX in a separate FreeCAD
+process (FreeCAD stays responsive) and returns max von Mises stress (MPa),
+max displacement (mm) and the mesh size and counts.
+
+- Set up the analysis first (with `execute_code` or the FEM workbench):
+  material, at least one fixed constraint, a load. The tool adds a
+  CalculiX solver if there is none and (re)generates a Gmsh mesh on every
+  run, or creates one on the single solid the constraints reference.
+- The model is not changed. The results are imported into the analysis as
+  `CCX_Results` and `Pipeline_CCX_Results` (colour plot), replacing the
+  results of earlier runs.
+- The numbers depend on the mesh: a coarse mesh underestimates peak stress.
+  Re-run with a smaller `mesh_size` until the result stops changing.
+- `ccx` and `gmsh` ship with the FreeCAD AppImage; a custom path set in
+  Preferences → FEM is respected. Tested on Linux only.
+
+---
+
 ### run_macro
 
 Run an existing FreeCAD macro file and return its console output (`stdout`/`stderr`). Use this when the user already has a macro on disk -- for example, an AI-authored test harness whose results you want to read directly. For inline code you are writing yourself, use [`execute_code`](#execute_code) instead.
