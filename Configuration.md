@@ -380,6 +380,7 @@ Ollama profile pointing at a remote box does not disturb the local one.
 | GitHub | Yes (PAT) | `gpt-4o` | Yes | GitHub Models marketplace. Ships a recommended **keyword reranker default** — see below. |
 | HuggingFace | Yes (`hf_...`) | `Qwen/Qwen2.5-72B-Instruct` | Yes | Serverless inference API |
 | Zhipu | Yes | `glm-5` | Yes | GLM models (international endpoint at z.ai) |
+| Perplexity | Yes | `perplexity/kimi-k3` | Yes | Orchestrator API at `api.perplexity.ai/router/v1`. Contributed; not yet tested inside FreeCAD AI. |
 | Custom | Varies | (none) | No* | Any OpenAI-compatible endpoint |
 
 \* Custom providers have tool calling disabled by default. The assistant will fall back to code generation.
