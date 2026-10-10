@@ -141,7 +141,7 @@ Providers can ship recommended defaults (e.g., Moonshot ships with `temperature=
 | Field | Description | Default |
 |-------|-------------|---------|
 | **Max Output Tokens** | Default maximum number of tokens the LLM can generate per response. Range: 256--262,144. This controls output length only, not the context window. A profile's `max_tokens` params row overrides it for that profile. | 4096 |
-| **Compact above** | Older messages are compacted once the conversation is estimated above this many tokens. Default for profiles that don't set their own on the Provider page. Config key `context_window` (labelled "Context Window" before #103). Range: 4,000--1,000,000. | 20,000 |
+| **Compact above** | Older messages are compacted once the conversation is estimated above this many tokens. Default for profiles that don't set their own on the Provider page. Config key `context_window` (labelled "Context Window" before #103). Range: 4,000--1,000,000. About 16,500 tokens of every request are fixed overhead (tool schemas + system prompt), so keep this well above that and below the model's real context window. | 64,000 (20,000 before #123; existing configs keep their saved value) |
 | **Max tool-loop turns (0 = endless)** | Upper bound on how many tool-call iterations the agent may run per user message. `0` disables the bound entirely -- the only brake is then the **Stop** button. Use a small number to cap token spend, `0` to let agentic test loops run until they're done. | 30 |
 | **Code execution timeout** | Wall-clock budget (seconds) for running a single generated code block, applied to both the headless sandbox pre-check and the live execution. Raise it for heavy operations on large or detailed models -- e.g. scaling an imported solid via `Shape.transformGeometry`, whose cost grows with the model's face count -- which can otherwise exceed the limit and be cancelled. Range: 5--600. Added in v0.16.1-alpha; default returned to 30 in v0.16.2-alpha once the underlying sandbox hang was fixed (issue [#14](https://github.com/ghbalf/freecad-ai/issues/14)). | 30 |
 
@@ -609,7 +609,7 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
   "provider_keys": {},
   "mode": "plan",
   "max_tokens": 4096,
-  "context_window": 20000,
+  "context_window": 64000,
   "auto_execute": false,
   "max_retries": 3,
   "enable_tools": true,
@@ -673,7 +673,7 @@ compacts at the top-level `context_window`.
 | `provider` | object | mirror | **Legacy, write-only.** Still written on save so that downgrading to a pre-profiles version restores your connection instead of a blank dialog. It is ignored on load whenever `profiles` is present, so hand-editing it does nothing. Scheduled for removal one release after profiles ship. |
 | `mode` | string | `"plan"` | Operating mode. `"plan"` shows generated code for review before execution. `"act"` executes tool calls directly (with optional confirmation dialog). |
 | `max_tokens` | integer | `4096` | Default maximum output tokens per LLM response. Does not affect context window size. A profile's `max_tokens` params row overrides it for that profile. Range: 256--262,144. |
-| `context_window` | integer | `20000` | Compaction threshold (**Compact above** in the UI): the conversation is compacted once it is estimated above this many tokens. Default for profiles whose own `context_window` is `null`. Range: 4,000--1,000,000. |
+| `context_window` | integer | `64000` | Compaction threshold (**Compact above** in the UI): the conversation is compacted once it is estimated above this many tokens. Default for profiles whose own `context_window` is `null`. Range: 4,000--1,000,000. |
 | `temperature` | float | `0.3` | **Legacy.** Default sampling temperature, superseded by a profile's `params`. Range: 0.0--2.0. |
 | `model_params` | object | `{}` | **Legacy, unread.** Per-model sampling parameters from before profiles, keyed by model name. Left in place on upgrade but no longer consulted; the entry for your current model is copied into your profile once. Sampling parameters now live in `profiles.<label>.params`. |
 | `auto_execute` | boolean | `false` | When `true` and mode is `"act"`, tool calls execute without a confirmation dialog. |
