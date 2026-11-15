@@ -19,7 +19,7 @@ FreeCAD AI is a workbench that adds an AI chat assistant to [FreeCAD](https://ww
 - **Thinking mode** -- enable LLM reasoning chains (Off / On / Extended) for complex multi-step tasks
 - **Context compacting** -- automatically summarizes older messages when approaching context limits, with configurable context window size
 - **Session resume** -- conversations auto-save; reload any of the last 20 sessions
-- **22+ LLM providers** -- Ollama, Anthropic, OpenAI, Gemini, OpenRouter, Cloudflare Workers AI, and 16 more (see table below), plus any OpenAI-compatible endpoint
+- **25+ LLM providers** -- Ollama, Anthropic, OpenAI, Gemini, OpenRouter, Cloudflare Workers AI, and 19 more (see table below), plus any OpenAI-compatible endpoint
 - **Connection profiles** -- keep several named connections side by side, each with its own key, model and sampling parameters; switch the chat model without retyping anything, and point context compaction, skill evaluation, tool optimisation and tool reranking at a cheaper profile
 - **Dark mode** -- chat widget automatically adapts to FreeCAD's light/dark theme (theme changes require FreeCAD restart)
 - **Vision routing** -- auto-detects LLM vision capability via Ollama `/api/show` (authoritative) or OCR probe (other providers); non-vision models use MCP fallback. Ollama also reports `tools` and `thinking` capabilities, gating tool-call sends on per-model support
@@ -66,6 +66,9 @@ Requires FreeCAD 1.0+ and an LLM provider (local Ollama or a cloud API key).
 | HuggingFace | Yes (`hf_...`) | Serverless inference API |
 | Zhipu | Yes | GLM models (z.ai international) |
 | Perplexity | Yes | Orchestrator API (OpenAI-compatible) |
+| Requesty | Yes | Multi-provider gateway (EU endpoint available) |
+| DemonRoute | Yes | Open-weight model gateway, prepaid |
+| Runcrate | Yes (`rc_live_...`) | Open-weight models, prepaid |
 | Custom | Varies | Any OpenAI-compatible endpoint |
 
 ## Tutorials

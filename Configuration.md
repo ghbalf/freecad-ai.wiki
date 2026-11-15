@@ -381,6 +381,9 @@ Ollama profile pointing at a remote box does not disturb the local one.
 | HuggingFace | Yes (`hf_...`) | `Qwen/Qwen2.5-72B-Instruct` | Yes | Serverless inference API |
 | Zhipu | Yes | `glm-5` | Yes | GLM models (international endpoint at z.ai) |
 | Perplexity | Yes | `perplexity/kimi-k3` | Yes | Orchestrator API at `api.perplexity.ai/router/v1`. Contributed; not yet tested inside FreeCAD AI. |
+| Requesty | Yes | `anthropic/claude-sonnet-4-6` | Yes | Multi-provider gateway at `router.requesty.ai/v1`; EU endpoint `router.eu.requesty.ai/v1`. Contributed. |
+| DemonRoute | Yes | `huihui-ai/Huihui-Qwen3.5-27B-abliterated` | Yes | Prepaid open-weight gateway at `api.demonroute.com/v1`. Prompts go to third-party upstream hosts; see [its privacy page](https://demonroute.com/privacy). |
+| Runcrate | Yes (`rc_live_...`) | `deepseek-ai/DeepSeek-V4.1-Flash` | Yes | Prepaid open-weight models at `api.runcrate.ai/v1`. Prompts go to third-party model providers; see [its privacy policy](https://www.runcrate.ai/privacy). Contributed. |
 | Custom | Varies | (none) | No* | Any OpenAI-compatible endpoint |
 
 \* Custom providers have tool calling disabled by default. The assistant will fall back to code generation.
