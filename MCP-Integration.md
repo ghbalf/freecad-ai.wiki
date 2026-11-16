@@ -559,9 +559,31 @@ server that is already running.
 | Qwen Code | `qwen mcp add --transport http freecad <url> --header 'Authorization: Bearer <token>'` | No, from [its docs](https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/mcp.md) |
 | Anything else | the URL, header or JSON block above, in that tool's own MCP settings | -- |
 
-Codex is not in the dropdown: `codex mcp add` takes a bearer token only as
-the name of an environment variable, not as a header. Use the URL with
-`--bearer-token-env-var`, or run without a token on loopback.
+Codex is not in the dropdown: `codex mcp add` has no header option and
+takes a bearer token only as the name of an environment variable. Add the
+server to `~/.codex/config.toml` instead (from Codex's config schema, not
+tested by the maintainer):
+
+```toml
+[mcp_servers.freecad]
+url = "http://127.0.0.1:3000/mcp"
+bearer_token_env_var = "FREECAD_MCP_TOKEN"
+```
+
+and start Codex from a shell where `FREECAD_MCP_TOKEN` holds the token
+(`export FREECAD_MCP_TOKEN=…`, or read it from your keyring, e.g.
+`export FREECAD_MCP_TOKEN=$(secret-tool lookup service freecad-ai-mcp)`).
+This is the way Codex prefers: it refuses a literal `bearer_token` in
+`config.toml`. If you accept the token sitting in that file in plain text,
+a static header works too:
+
+```toml
+[mcp_servers.freecad]
+url = "http://127.0.0.1:3000/mcp"
+http_headers = { "Authorization" = "Bearer <token>" }
+```
+
+Without a token on a loopback-only server, the `url` line is all you need.
 
 > **Gotcha:** most agents load MCP tools at session start. Register the
 > server, then start a new agent session.
