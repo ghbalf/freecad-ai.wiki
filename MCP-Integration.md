@@ -331,6 +331,28 @@ server from starting rather than failing on every request. Set it *before*
 binding anywhere other than loopback
 ([#59](https://github.com/ghbalf/freecad-ai/issues/59)).
 
+**Token from a keyring or a file.** Like provider API keys, the token field
+and `MCP_AUTH_TOKEN` accept `file:/path` (read the token from a file; `~` and
+`$VARS` are expanded) and `cmd:command` (run a command and use what it
+prints). With GNOME Keyring / KWallet via `secret-tool`:
+
+```bash
+# store it once (prompts for the value)
+secret-tool store --label="FreeCAD AI MCP token" service freecad-ai-mcp
+```
+
+then set the field to `cmd:secret-tool lookup service freecad-ai-mcp`.
+`pass show freecad-ai/mcp`, `op read op://…` or macOS
+`security find-generic-password -w -s freecad-ai` work the same way. The
+source is read when the server starts. If it fails, takes longer than 10
+seconds or prints nothing, the server does not start and the Report view
+says why; it never falls back to running without a token. A locked keyring
+can hold FreeCAD at autostart until you answer its unlock prompt. This
+keeps the token out of `config.json`; the agent you connect still stores
+the copy you give it
+([#141](https://github.com/ghbalf/freecad-ai/issues/141); agent-side
+helpers: [#146](https://github.com/ghbalf/freecad-ai/issues/146)).
+
 **Reachability from other machines** is a second, separate switch. The server
 answers only requests whose `Host` header it recognises, which defaults to
 loopback — so binding to a LAN address is not enough on its own. Name the
@@ -549,6 +571,9 @@ a Copy button:
 - a dropdown with a ready-made command for one agent at a time
 
 The values follow the host, port and token fields above as you edit them.
+A `cmd:`/`file:` token shows as `<token from cmd:>` (or `file:`); it is read
+only when you press a Copy button whose text contains it, so the clipboard
+gets the real token while the dialog never displays it.
 They apply the next time the server starts; saving does not reconfigure a
 server that is already running.
 
