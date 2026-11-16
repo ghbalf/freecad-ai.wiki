@@ -251,7 +251,7 @@ MCP tool schemas (JSON Schema) are converted to `ToolParam` objects by `_json_sc
 
 FreeCAD AI can also act as an MCP server, exposing all 56 built-in tools to external clients such as Claude Code (`claude` CLI), Claude Desktop, Cursor, or any MCP-compatible application.
 
-This is worth knowing about even if you already use the addon's own chat panel: driving FreeCAD from a client you *already* pay for -- a Claude subscription, say -- means no provider API key and no per-token cost on top of it. Thanks to @s-light for working out the recipes below ([#55](https://github.com/ghbalf/freecad-ai/issues/55)).
+This is worth knowing about even if you already use the addon's own chat panel: driving FreeCAD from an agent you *already* use -- on its own subscription, a free tier or a local model -- means no provider API key and no per-token cost on top of it. See [Using FreeCAD AI from an external agent](#using-freecad-ai-from-an-external-agent) for the one-copy-paste setup. Thanks to @s-light for working out the recipes below ([#55](https://github.com/ghbalf/freecad-ai/issues/55)).
 
 ### Entry Points
 
@@ -510,6 +510,99 @@ Tool results are returned as MCP content arrays:
 ```
 
 If the tool has structured data in `ToolResult.data`, it is appended as a second text content block.
+
+## Using FreeCAD AI from an external agent
+
+You can drive FreeCAD from an agent you already run in a terminal or
+editor: Claude Code, Gemini CLI, Qwen Code, Codex, Cursor, Cline, or
+anything else that speaks MCP. The agent signs in and bills through its
+own vendor -- a subscription, a free tier, or your own GPU -- entirely
+outside this add-on. FreeCAD AI never sees or stores the agent's
+credentials; it only runs the MCP server the agent connects to.
+
+Every client that connects receives FreeCAD tool guidance in the MCP
+`initialize` result: the same tool-strategy rules the built-in chat gives
+its model (which tool for what, keep the parametric history, first-class
+tools before `execute_code`, `create_body` before sketch workflows). So an
+external agent is as good at FreeCAD as our own chat, without you pasting
+a prompt.
+
+### 1. Start the server
+
+Click the MCP server button on the FreeCAD AI toolbar, or tick
+**AI Settings → MCP Servers → Built-in MCP Server → Start the MCP server
+when FreeCAD starts** so it is up before the agent starts. The option is
+off by default. A failed start (port taken, a bearer token with non-ASCII
+characters) is one warning line in the Report view, never a dialog, and
+the toolbar button always shows whether the server is really running.
+
+### 2. Copy the connection from Settings
+
+**AI Settings → MCP Servers → Connect an external agent** shows, each with
+a Copy button:
+
+- the endpoint URL, `http://HOST:PORT/mcp`
+- the header line `Authorization: Bearer <token>`, only when a bearer
+  token is set
+- a generic JSON config block (`mcpServers` → `freecad`) for clients
+  configured by file
+- a dropdown with a ready-made command for one agent at a time
+
+The values follow the host, port and token fields above as you edit them.
+They apply the next time the server starts; saving does not reconfigure a
+server that is already running.
+
+| Agent | Command (as shown with a token set) | Tested |
+|---|---|---|
+| Claude Code | `claude mcp add --transport http freecad <url> -H 'Authorization: Bearer <token>'` | Yes, by the maintainer |
+| Gemini CLI | `gemini mcp add --transport http --header 'Authorization: Bearer <token>' freecad <url>` | No, from [its docs](https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md) |
+| Qwen Code | `qwen mcp add --transport http freecad <url> --header 'Authorization: Bearer <token>'` | No, from [its docs](https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/mcp.md) |
+| Anything else | the URL, header or JSON block above, in that tool's own MCP settings | -- |
+
+Codex is not in the dropdown: `codex mcp add` takes a bearer token only as
+the name of an environment variable, not as a header. Use the URL with
+`--bearer-token-env-var`, or run without a token on loopback.
+
+> **Gotcha:** most agents load MCP tools at session start. Register the
+> server, then start a new agent session.
+
+### 3. Fixing or adding an agent command
+
+The dropdown entries live in your `config.json`, under
+`mcp_agent_recipes`, not in the add-on. They are written there once, on
+the first load, and a release never overwrites them, so when an agent CLI
+changes its syntax you can fix the entry yourself. Each entry has:
+
+```json
+{
+  "name": "Claude Code",
+  "template": "claude mcp add --transport http freecad {url}{header_args}",
+  "header_arg": " -H {header}",
+  "docs_url": "https://code.claude.com/docs/en/mcp",
+  "tested": true
+}
+```
+
+`{url}` and `{header_args}` are the only placeholders in `template`, and
+`{header}` the only one in `header_arg`; the header is shell-quoted for
+you. An entry with a missing field or an unknown placeholder is skipped
+with a Report-view warning, and left as-is in the file. An empty list
+stays empty.
+
+**Reset to defaults** (next to the dropdown) restores the shipped entries.
+It first writes your current list to
+`mcp_agent_recipes.<YYYYMMDD-HHMMSS>.json` in the config directory and
+names that file; if the backup can't be written, nothing changes. Nothing
+is written when the list already equals the defaults. The reset is saved
+when you press OK in the dialog. The CHANGELOG says when a default command
+changes, so you know to click Reset.
+
+### Check your agent vendor's terms
+
+Using an agent's subscription with a local MCP server is a matter between
+you and that vendor. Read their terms -- for example, Anthropic's
+[legal and compliance page](https://code.claude.com/docs/en/legal-and-compliance)
+for Claude subscriptions.
 
 ## Protocol Details
 

@@ -12,13 +12,15 @@ Open the settings dialog in any of these ways:
 - **Toolbar**: click the "AI Settings" button in the FreeCAD AI toolbar
 - **Chat panel footer**: click the gear icon at the bottom of the chat dock widget
 
-The dialog has sections for: LLM Provider, Utility models, Fallback profiles, Model Parameters, Test Connection, Limits, Behavior, System Prompt, Tool Reranking, User Tools, Skills, Hooks, Editor, MCP Servers, and Built-in MCP Server. The form is taller than the dialog and scrolls; the screenshots below tile it top to bottom. This is the same content, in the same four groupings (Provider, Behavior, Tools, MCP), that **Edit → Preferences → FreeCAD AI** shows — see [FreeCAD Preferences Page](#freecad-preferences-page) below.
+The dialog has sections for: LLM Provider, Utility models, Fallback profiles, Model Parameters, Test Connection, Limits, Behavior, System Prompt, Tool Reranking, User Tools, Skills, Hooks, Editor, MCP Servers, Built-in MCP Server, and Connect an external agent. The form is taller than the dialog and scrolls; the screenshots below tile it top to bottom. This is the same content, in the same four groupings (Provider, Behavior, Tools, MCP), that **Edit → Preferences → FreeCAD AI** shows — see [FreeCAD Preferences Page](#freecad-preferences-page) below.
 
 ![Settings dialog — LLM Provider, Utility models, Fallback, Model Parameters, Test Connection, Limits](images/settings-dialog.png)
 
 ![Settings dialog — Limits, Behavior, System Prompt, Tool Reranking, User Tools](images/settings-dialog-2.png)
 
-![Settings dialog — Skills, Hooks, Editor, MCP Servers, Built-in MCP Server](images/settings-dialog-3.png)
+![Settings dialog — Skills, Hooks, Editor, MCP Servers, Built-in MCP Server (top)](images/settings-dialog-3.png)
+
+![Settings dialog — MCP Servers, Built-in MCP Server, Connect an external agent](images/settings-dialog-4.png)
 
 ### LLM Provider Section
 
@@ -304,7 +306,7 @@ one scrolling dialog:
   Behavior checkboxes, **Thinking**, viewport capture, and **System Prompt**.
 - **Tools** — Tool Reranking (with **Test Reranker**), User Tools, Skills,
   Hooks, and the Editor checkbox.
-- **MCP** — MCP Servers and the Built-in MCP Server group.
+- **MCP** — MCP Servers, the Built-in MCP Server group, and Connect an external agent.
 
 *Default Mode* is gone from Preferences, where it used to live on its own
 (the Settings dialog never had it): the chat panel's Plan/Act dropdown is
@@ -626,6 +628,7 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
   "mcp_server_port": 3000,
   "mcp_server_allowed_hosts": [],
   "mcp_server_auth_token": "",
+  "mcp_server_autostart": false,
   "mcp_server_tools_ttl_ms": 300000,
   "mcp_server_tools_cache_scope": "private",
   "user_tools_disabled": [],
@@ -694,6 +697,8 @@ compacts at the top-level `context_window`.
 | `mcp_server_port` | integer | `3000` | Port the built-in MCP server listens on. `MCP_PORT` overrides. |
 | `mcp_server_allowed_hosts` | array of strings | `[]` | `Host` headers the server answers to. Empty = loopback only. `"*"` is rejected at start-up, not honoured. `MCP_ALLOWED_HOSTS` overrides. |
 | `mcp_server_auth_token` | string | `""` | Bearer token required on every MCP request. Empty leaves the server unauthenticated. Must be ASCII — a non-ASCII token fails at start-up rather than on every request. `MCP_AUTH_TOKEN` overrides. |
+| `mcp_server_autostart` | boolean | `false` | Start the built-in MCP server when FreeCAD starts. A failed start is a Report-view warning. |
+| `mcp_agent_recipes` | list | the shipped entries | Commands in the "Connect an external agent" dropdown. Written once on first load, never overwritten by a release; edit freely. See [Using FreeCAD AI from an external agent](MCP-Integration#3-fixing-or-adding-an-agent-command). |
 | `mcp_server_tools_ttl_ms` | integer | `300000` | Freshness hint (milliseconds) sent as `ttlMs` on a modern (`2026-07-28`) `tools/list`/`server/discover` result, telling clients how long they may cache it. `0` means "do not cache at all." `MCP_TOOLS_TTL_MS` overrides. |
 | `mcp_server_tools_cache_scope` | string | `"private"` | Cache scope hint sent as `cacheScope` alongside `ttlMs`. One of `"public"`, `"private"`. `MCP_TOOLS_CACHE_SCOPE` overrides. |
 | `user_tools_disabled` | array of strings | `[]` | Filenames of user tool files to skip when loading (e.g., `["broken_tool.py"]`). |

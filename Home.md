@@ -26,7 +26,7 @@ FreeCAD AI is a workbench that adds an AI chat assistant to [FreeCAD](https://ww
 - **User extension tools** -- register your own Python functions as LLM-callable tools (`.py` or `.FCMacro`)
 - **File attachments** -- attach text files, PDFs, and documents to chat; binary files handled via hooks
 - **MCP integration** -- connect external Model Context Protocol servers to extend available tools, with per-server timeout configuration
-- **MCP server** -- expose FreeCAD's tools to external MCP clients over STDIO or HTTP (Streamable HTTP at `POST /mcp`, plus the legacy HTTP+SSE endpoints), with an optional bearer token and a Host-header allowlist
+- **MCP server** -- expose FreeCAD's tools to external MCP clients over STDIO or HTTP (Streamable HTTP at `POST /mcp`, plus the legacy HTTP+SSE endpoints), with an optional bearer token and a Host-header allowlist. [Use it from an external agent](MCP-Integration#using-freecad-ai-from-an-external-agent) -- Claude Code, Gemini CLI, Qwen Code or any MCP client -- with one copy-paste from Settings
 - **Zero external dependencies** -- uses only Python stdlib (`urllib`, `json`, `threading`, `ssl`)
 - **FreeCAD-native preferences** -- Edit → Preferences → FreeCAD AI has four pages (Provider, Behavior, Tools, MCP) showing the same settings as the AI Settings dialog, built from the same widgets, so the two views edit the same `config.json` and can't drift apart
 
