@@ -569,9 +569,12 @@ the name of an environment variable, not as a header. Use the URL with
 ### 3. Fixing or adding an agent command
 
 The dropdown entries live in your `config.json`, under
-`mcp_agent_recipes`, not in the add-on. They are written there once, on
-the first load, and a release never overwrites them, so when an agent CLI
-changes its syntax you can fix the entry yourself. Each entry has:
+`mcp_agent_recipes`, not in the add-on. They are added to an existing
+`config.json` once (on a fresh install, at the first Settings save), and a
+release never overwrites them, so when an agent CLI changes its syntax you
+can fix the entry yourself. **Edit the file while FreeCAD is closed:**
+FreeCAD keeps the config in memory and writes its own copy back on the
+next save, which would undo an edit made while it runs. Each entry has:
 
 ```json
 {
