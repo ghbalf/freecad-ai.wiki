@@ -264,7 +264,7 @@ Two entry points live in the repository root. They differ in **who owns the Free
 | GUI | Yes -- watch the model change live in the viewport | No, headless |
 | Good for | Interactive work on a real document | Batch/scripted runs, no display needed |
 
-Both serve the same 56 tools. `mcp_server_entry.py` additionally:
+Both serve the same set of tools. `mcp_server_entry.py` additionally:
 
 1. Handles the FreeCAD banner output redirection (see [FD 3 Workaround](#fd-3-workaround))
 2. Imports FreeCAD and creates a default empty document

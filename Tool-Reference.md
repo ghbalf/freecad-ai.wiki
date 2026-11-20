@@ -1266,6 +1266,42 @@ Switch the active FreeCAD document by name or label. All subsequent tool calls w
 
 ---
 
+### create_document
+
+Create a new, empty document and make it the active one. Use it when no document is open (for example, an external agent connected to a freshly started FreeCAD) or for a new file. FreeCAD renames a name that is already taken (`Part` → `Part001`); the result reports the actual name.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `name` | string | No | `Unnamed` | Internal document name (letters, digits, underscore) |
+| `label` | string | No | -- | Display label, if it should differ from the name |
+
+**Example:**
+```json
+{
+  "name": "Bracket",
+  "label": "Wall bracket v2"
+}
+```
+
+---
+
+### open_document
+
+Open a `.FCStd` file and make it the active document. If the file is already open, switches to it instead, because FreeCAD refuses to open a file twice.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `path` | string | **Yes** | -- | Path to the `.FCStd` file (absolute, or `~` for home) |
+
+**Example:**
+```json
+{
+  "path": "~/cad/gear.FCStd"
+}
+```
+
+---
+
 ### describe_model
 
 Comprehensive geometry summary of an object in one call: bounding box, volume, face/edge counts, hollow/solid detection, estimated wall thickness, and PartDesign feature list.
