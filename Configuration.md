@@ -12,13 +12,13 @@ Open the settings dialog in any of these ways:
 - **Toolbar**: click the "AI Settings" button in the FreeCAD AI toolbar
 - **Chat panel footer**: click the gear icon at the bottom of the chat dock widget
 
-The dialog has sections for: LLM Provider, Utility models, Fallback profiles, Model Parameters, Test Connection, Limits, Behavior, System Prompt, Tool Reranking, User Tools, Skills, Hooks, Editor, MCP Servers, Built-in MCP Server, and Connect an external agent. The form is taller than the dialog and scrolls; the screenshots below tile it top to bottom. This is the same content, in the same four groupings (Provider, Behavior, Tools, MCP), that **Edit → Preferences → FreeCAD AI** shows — see [FreeCAD Preferences Page](#freecad-preferences-page) below.
+The dialog has sections for: LLM Provider, Utility models, Fallback profiles, Model Parameters, Test Connection, Limits, Behavior, Saved Files, System Prompt, Tool Reranking, User Tools, Skills, Hooks, Editor, MCP Servers, Built-in MCP Server, and Connect an external agent. The form is taller than the dialog and scrolls; the screenshots below tile it top to bottom. The dialog reopens at the size you last left it, whether you closed it with Save or Cancel (stored as `settings_dialog_size`). This is the same content, in the same four groupings (Provider, Behavior, Tools, MCP), that **Edit → Preferences → FreeCAD AI** shows — see [FreeCAD Preferences Page](#freecad-preferences-page) below.
 
 ![Settings dialog — LLM Provider, Utility models, Fallback, Model Parameters, Test Connection, Limits](images/settings-dialog.png)
 
-![Settings dialog — Limits, Behavior, System Prompt, Tool Reranking, User Tools](images/settings-dialog-2.png)
+![Settings dialog — Limits, Behavior, Saved Files, System Prompt, Tool Reranking (top)](images/settings-dialog-2.png)
 
-![Settings dialog — Skills, Hooks, Editor, MCP Servers, Built-in MCP Server (top)](images/settings-dialog-3.png)
+![Settings dialog — Tool Reranking, User Tools, Skills, Hooks, Editor, MCP Servers](images/settings-dialog-3.png)
 
 ![Settings dialog — MCP Servers, Built-in MCP Server, Connect an external agent](images/settings-dialog-4.png)
 
@@ -160,6 +160,23 @@ Providers can ship recommended defaults (e.g., Moonshot ships with `temperature=
 | **Capture resolution** | Resolution preset for viewport screenshots: `Low` (400x300), `Medium` (800x600), `High` (1600x1200). | Medium |
 | **Optimize prompt for caching (may change replies)** | Rearranges the prompt so providers can serve most of it from their cache, which costs less. **Changes where the model sees your document state, so it may change the assistant's replies.** See [Prompt Caching](#prompt-caching) below before enabling. Added by issue [#47](https://github.com/ghbalf/freecad-ai/issues/47). | Off |
 | **Log token usage to the Report view** | Prints one line per reply with the prompt and completion token counts and the share of the prompt that was served from cache. Turn this on first to measure what you pay now. See [Prompt Caching](#prompt-caching). | Off |
+
+### Saved Files Section
+
+How many saved conversations, session logs and recovery backups to keep.
+Every box defaults to **keep all** (`0`), so nothing is deleted unless you
+set a limit.
+
+| Field | Description | Config field |
+|-------|-------------|--------------|
+| **Conversations to keep** | Keep only the newest this many saved chats (the ones **Load** lists). | `max_saved_conversations` |
+| **Session logs to keep** | Keep only the newest this many logs written by **Save Log**. | `max_session_logs` |
+| **Document backups to keep** | Keep only the newest this many recovery snapshots (**FreeCAD AI → Restore from Backup...**). Each document reuses one snapshot file, so these grow slowly. | `max_backups` |
+| **Delete files older than** | An age limit in days, shared by all three kinds. | `max_retention_age_days` |
+
+Pruning is lazy: older files go the next time a file of that kind is saved,
+not when you press Save here. A file survives only if it passes **both**
+limits: it is among the newest N, and it is younger than the age limit.
 
 ### System Prompt Section
 
@@ -303,7 +320,8 @@ one scrolling dialog:
   dropdowns, the Model Parameters table, and **Test Connection**.
 - **Behavior** — the *Limits* group (**Max Output Tokens**, **Compact
   above**, **Max tool-loop turns**, **Code execution timeout**), the
-  Behavior checkboxes, **Thinking**, viewport capture, and **System Prompt**.
+  Behavior checkboxes, **Thinking**, viewport capture, the *Saved Files*
+  limits, and **System Prompt**.
 - **Tools** — Tool Reranking (with **Test Reranker**), User Tools, Skills,
   Hooks, and the Editor checkbox.
 - **MCP** — MCP Servers, the Built-in MCP Server group, and Connect an external agent.
@@ -648,7 +666,8 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
   "tools_detected": null,
   "thinking_detected": null,
   "chat_dock_geometry": null,
-  "chat_dock_mw_state": null
+  "chat_dock_mw_state": null,
+  "settings_dialog_size": []
 }
 ```
 
@@ -709,13 +728,14 @@ compacts at the top-level `context_window`.
 | `merge_agents_md` | boolean | `false` | `false` = the first `AGENTS.md`/`FREECAD_AI.md` found wins, so a project file replaces your global one. `true` = every file in the search chain is concatenated, least specific first, so a project file adds to your defaults. See [AGENTS.md](AGENTS-md#merging-instead-of-replacing). |
 | `optimize_prompt_caching` | boolean | `false` | Arrange the prompt for provider-side prefix caching: the live document state moves out of the system prompt and onto the end of the last user message, on Anthropic an `ephemeral` cache breakpoint is placed so it covers the tool list, and on Moonshot and OpenAI the request carries a `prompt_cache_key` so follow-ups are routed back to the cache they filled. `false` keeps the previous layout. **May change the assistant's replies** — see [Prompt Caching](#prompt-caching). |
 | `log_token_usage` | boolean | `false` | Log one token-accounting line per reply to the Report view and the log. On OpenAI-style providers this also adds `stream_options.include_usage` to streaming requests, without which those providers report no counts at all. |
-| `max_saved_conversations` | integer | `0` | Count cap on saved conversations in `<FreeCADAI dir>/conversations/`. `0` = keep all. A file survives only if it's within the newest N **and** younger than `max_retention_age_days`. JSON-only (no GUI). |
-| `max_session_logs` | integer | `0` | Count cap on session logs in `<FreeCADAI dir>/logs/`. `0` = keep all. Combined with `max_retention_age_days` the same way. JSON-only (no GUI). |
-| `max_retention_age_days` | integer | `0` | Age cap (days) shared by saved conversations, session logs, and recovery backups. Files older than this are pruned. `0` = no age limit. JSON-only (no GUI). |
-| `max_backups` | integer | `0` | Count cap on the pre-execution recovery snapshots in `<FreeCADAI dir>/backups/` (written by `execute_code`'s auto-save). `0` = keep all; growth is naturally bounded since each document reuses one file. Recommended `50` for a hard cap. Also honours `max_retention_age_days`. Pruning is by file: the `index.json` entry for a pruned snapshot is dropped the next time the restore dialog lists them. JSON-only (no GUI). |
+| `max_saved_conversations` | integer | `0` | Count cap on saved conversations in `<FreeCADAI dir>/conversations/`. `0` = keep all. A file survives only if it's within the newest N **and** younger than `max_retention_age_days`. Settings → Behavior → *Saved Files*. |
+| `max_session_logs` | integer | `0` | Count cap on session logs in `<FreeCADAI dir>/logs/`. `0` = keep all. Combined with `max_retention_age_days` the same way. Settings → Behavior → *Saved Files*. |
+| `max_retention_age_days` | integer | `0` | Age cap (days) shared by saved conversations, session logs, and recovery backups. Files older than this are pruned. `0` = no age limit. Settings → Behavior → *Saved Files*. |
+| `max_backups` | integer | `0` | Count cap on the pre-execution recovery snapshots in `<FreeCADAI dir>/backups/` (written by `execute_code`'s auto-save). `0` = keep all; growth is naturally bounded since each document reuses one file. Recommended `50` for a hard cap. Also honours `max_retention_age_days`. Pruning is by file: the `index.json` entry for a pruned snapshot is dropped the next time the restore dialog lists them. Settings → Behavior → *Saved Files*. |
 | `vision_detected`, `vision_override`, `tools_detected`, `thinking_detected` | boolean or null | `null` | **Legacy, write-only.** Capabilities now live on the profile they were detected on (above). These four are still written on save, mirroring the active profile, so downgrading to an earlier version finds them where it expects. On upgrade they are adopted by the active profile once — never by another profile, since what a probe found about your chat model says nothing about a reranking one. Scheduled for removal one release after profiles ship. |
 | `chat_dock_geometry` | array or null | `null` | Saved chat dock window geometry (FreeCAD main-window byte array, base64-encoded). Restored automatically on workbench activation. Reset by closing/reopening the dock. |
 | `chat_dock_mw_state` | string or null | `null` | Saved FreeCAD main-window state (dock area, tab positions, base64-encoded). Used together with `chat_dock_geometry` to restore tabification across sessions. |
+| `settings_dialog_size` | array | `[]` | `[width, height]` the Settings dialog was last closed at; empty = the layout's default. Written on every close, Save or Cancel. A width below what the layout needs, or a size larger than the screen, is clamped on open; anything that isn't two positive integers is ignored. |
 
 ### MCP Server Entry Format
 

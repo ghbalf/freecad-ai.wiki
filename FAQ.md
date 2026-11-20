@@ -290,8 +290,9 @@ Two limits worth knowing before you rely on it:
 In `<FreeCADAI dir>/backups/`, not beside your documents — see
 [[Configuration]] for what `<FreeCADAI dir>` resolves to on your platform. The
 **Open Backups Folder** button in the restore dialog opens it directly. They
-are capped by the `max_backups` and `max_retention_age_days` settings, both
-unlimited by default.
+are capped by **Document backups to keep** and **Delete files older than**
+in Settings → Behavior → *Saved Files* (`max_backups` and
+`max_retention_age_days`), both unlimited by default.
 
 ---
 
