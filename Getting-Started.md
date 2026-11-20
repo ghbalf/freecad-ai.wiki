@@ -194,7 +194,7 @@ List all open documents
 Switch to the document "MyProject"
 ```
 
-The LLM uses `list_documents` and `switch_document`, or `create_document` / `open_document` for a new or saved file. All subsequent tool calls operate on the active document.
+The LLM uses `list_documents` and `switch_document`, or `create_document` / `open_document` for a new or saved file, and `save_document` / `close_document` when done. All subsequent tool calls operate on the active document.
 
 ---
 

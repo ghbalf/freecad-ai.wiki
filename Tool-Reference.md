@@ -1148,21 +1148,24 @@ Returns: Distance between bounding box centers of the two objects.
 
 ### get_document_state
 
-Get the current document state including all objects, their types, labels, and key properties. Takes no parameters.
+Get a document's state including all objects, their types, labels, and key properties. By default this is the active document. Name another open document to inspect it without switching to it.
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| *(none)* | -- | -- | -- | This tool takes no parameters |
+| `document` | string | No | the active document | Name or label of an open document |
 
 **Example:**
 ```json
-{}
+{
+  "document": "MyProject"
+}
 ```
 
 **Notes:**
-- Returns a text summary of all objects in the active document, including their types (e.g., `Part::Box`, `PartDesign::Body`, `Sketcher::SketchObject`), labels, and key geometric properties.
+- Returns a text summary of all objects in the document, including their types (e.g., `Part::Box`, `PartDesign::Body`, `Sketcher::SketchObject`), labels, and key geometric properties.
 - The LLM calls this to understand what already exists in the document before making modifications.
 - Returns "No document is open, or the document is empty." if no document is active.
+- For a document other than the active one, the summary leaves out the active Body and the selection, since both belong to the active document (#152).
 - This information is also automatically included in the system prompt with each message, so explicit calls are mainly useful after multi-step operations to verify intermediate state.
 
 ---
@@ -1297,6 +1300,47 @@ Open a `.FCStd` file and make it the active document. If the file is already ope
 ```json
 {
   "path": "~/cad/gear.FCStd"
+}
+```
+
+---
+
+### save_document
+
+Save a document as a `.FCStd` file. With no `path` it saves in place, which needs a document that has been saved before. With a `path` it does a Save As, adding `.FCStd` when the path has no extension. Like FreeCAD's own Save As, this renames the document's **label** to the file name (the internal name stays). The result reports the new label. To write STEP, STL or other formats, use `export_model`.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `document` | string | No | the active document | Name or label of the document |
+| `path` | string | No | -- | Where to save (absolute, or `~` for home); omit to save in place |
+| `overwrite` | boolean | No | `false` | Replace a different existing file at `path` |
+
+**Example:**
+```json
+{
+  "path": "~/cad/bracket.FCStd"
+}
+```
+
+**Notes:**
+- A path that another open document has loaded is always refused, even with `overwrite`. Close that document first.
+- After saving, the document's unsaved-changes flag (the `*` on its tab and in `list_documents`) is cleared. FreeCAD's App-level save leaves it set.
+
+---
+
+### close_document
+
+Close an open document. FreeCAD's own close discards unsaved changes without asking, so this tool refuses when the document has unsaved changes unless `discard_changes` is true. Without a GUI (for example the headless STDIO MCP server) FreeCAD has no way to tell whether a document has changes, so the tool refuses there too unless `discard_changes` is true. The result names the document that is active afterwards.
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `document` | string | **Yes** | -- | Name or label of the document to close |
+| `discard_changes` | boolean | No | `false` | Close even if unsaved changes would be lost |
+
+**Example:**
+```json
+{
+  "document": "Bracket"
 }
 ```
 
