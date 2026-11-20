@@ -1291,7 +1291,7 @@ Open a `.FCStd` file and make it the active document. If the file is already ope
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
-| `path` | string | **Yes** | -- | Path to the `.FCStd` file (absolute, or `~` for home) |
+| `path` | string | **Yes** | -- | Path to a `.FCStd` or `.FCBak` file (absolute, or `~` for home); other files are refused |
 
 **Example:**
 ```json
