@@ -51,7 +51,7 @@ create_primitive(
 **What you should see:**
 
 - A rectangular box appears in the 3D viewport
-- The model tree shows a Body with a Pad feature
+- The model tree shows a Body containing a Box feature
 - The chat panel shows the tool call and its result with the object name
 
 **Verify:** Rotate the viewport (middle-mouse-drag) to confirm the box looks correct. It should sit on the XY plane with one corner at the origin.

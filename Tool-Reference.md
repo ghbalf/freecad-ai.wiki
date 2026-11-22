@@ -37,12 +37,17 @@ Create a PartDesign Body. Bodies are containers for parametric features (sketche
 
 ### create_primitive
 
-Create a Part primitive shape (Box, Cylinder, Sphere, Cone, or Torus) in the active document. These are standalone Part objects, not PartDesign features.
+Create a PartDesign primitive feature (Box, Cylinder, Sphere, Cone, or Torus) inside a Body. Without `body_name`, a new Body is created. With `operation="subtractive"` and a `body_name`, the primitive cuts material from that Body.
+
+`label` names the **feature**; `body_label` names the auto-created **Body** (default `Body`). The result text reports both names.
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
 | `shape_type` | string | **Yes** | -- | Type of primitive. One of: `box`, `cylinder`, `sphere`, `cone`, `torus` |
-| `label` | string | No | Shape type name | Display label for the object |
+| `label` | string | No | Shape type name | Display label for the primitive feature (not the Body) |
+| `body_name` | string | No | `""` | Name of an existing Body to add to (auto-creates one if empty) |
+| `body_label` | string | No | `Body` | Display label for the auto-created Body (ignored when `body_name` is given) |
+| `operation` | string | No | `"additive"` | `additive` (add material) or `subtractive` (cut material) |
 | `length` | number | No | `10.0` | Length in mm (box only) |
 | `width` | number | No | `10.0` | Width in mm (box only) |
 | `height` | number | No | `10.0` | Height in mm (box, cylinder, cone) |
@@ -836,8 +841,9 @@ Create a PartDesign wedge (tapered box) inside a Body via loft. The base face is
 | `height` | number | No | `10.0` | Height (Z dimension) in mm |
 | `top_length` | number | No | Same as `length` | Top face length (no taper in X if equal to base) |
 | `top_width` | number | No | `0` | Top face width (0 = taper to ridge) |
-| `label` | string | No | `""` | Display label |
+| `label` | string | No | `Wedge` | Display label for the wedge feature (not the Body) |
 | `body_name` | string | No | `""` | Name of existing Body to add to (auto-creates if empty) |
+| `body_label` | string | No | `Body` | Display label for the auto-created Body (ignored when `body_name` is given) |
 | `operation` | string | No | `"additive"` | `additive` (add material) or `subtractive` (cut material) |
 | `x` | number | No | `0.0` | X position in mm |
 | `y` | number | No | `0.0` | Y position in mm |
