@@ -180,12 +180,21 @@ limits: it is among the newest N, and it is younger than the age limit.
 
 ### System Prompt Section
 
-The full system prompt (static instructions) is shown in an editable text field. You can customize the instructions sent to the LLM — for example, adding domain-specific rules or removing sections you don't need.
+The static instructions for Act mode with tools are shown in an editable text field. You can customize them — for example, by adding domain-specific rules.
 
-- **Text field** — shows the current system prompt. Edit freely.
+- **Text field** — shows your custom prompt, or the default if you have none.
 - **Reset to Default** — regenerates the default prompt from code. Use this if your edits cause problems.
 
 Dynamic sections (document state, available skills, AGENTS.md) are always appended automatically and are not shown in this field.
+
+**How a custom prompt is used in each mode** (after v0.35.0-alpha):
+
+- **Act mode with tools:** your text is sent unchanged.
+- **Plan mode, and Act mode without tools:** your `## Mode: …` section is replaced by the one for the current mode, and the API reference, code conventions and response format are added if their headings are missing. Sections you removed therefore come back here, and a short prompt gets about 10,000 characters longer.
+- **Your own rules** should go before the Act section or under another `##` heading. Rules inside the Act section don't apply in the other modes.
+- A `## Mode: Plan` section you wrote yourself is kept in Plan mode, but is also sent in Act mode with tools.
+
+Up to v0.35.0-alpha, a custom prompt replaced the instructions of every mode, so Plan mode was told to call tools it doesn't have.
 
 **Note:** The system prompt override is stored in `config.json` as `system_prompt_override`. An empty value means "use the default."
 
@@ -724,7 +733,7 @@ compacts at the top-level `context_window`.
 | `scan_freecad_macros` | boolean | `false` | Also scan FreeCAD's macro directory (`~/.config/FreeCAD/Macro/`) for compatible tool functions. |
 | `hooks_disabled` | array of strings | `[]` | Hook directory names to skip when loading (e.g., `["log-tool-calls"]`). |
 | `use_external_editor` | boolean | `false` | When `true`, the **Edit...** and **New...** buttons in Settings > Hooks and Settings > User Tools open files via the OS file association (xdg-open / Launch Services). When `false` (default), files open in FreeCAD's docked Python editor — which requires closing the Settings dialog first (Save / Discard / Cancel prompt) since the editor is an MDI sub-window of the main window. See [Editor Section](#editor-section). |
-| `system_prompt_override` | string | `""` | Custom system prompt text. When non-empty, replaces the default static instructions. Dynamic sections (document state, skills, AGENTS.md) are still appended. Empty = use default. |
+| `system_prompt_override` | string | `""` | Custom system prompt text. When non-empty, replaces the default static instructions; outside Act mode with tools it is adapted to the mode, see [System Prompt Section](#system-prompt-section). Dynamic sections (document state, skills, AGENTS.md) are still appended. Empty = use default. |
 | `merge_agents_md` | boolean | `false` | `false` = the first `AGENTS.md`/`FREECAD_AI.md` found wins, so a project file replaces your global one. `true` = every file in the search chain is concatenated, least specific first, so a project file adds to your defaults. See [AGENTS.md](AGENTS-md#merging-instead-of-replacing). |
 | `optimize_prompt_caching` | boolean | `false` | Arrange the prompt for provider-side prefix caching: the live document state moves out of the system prompt and onto the end of the last user message, on Anthropic an `ephemeral` cache breakpoint is placed so it covers the tool list, and on Moonshot and OpenAI the request carries a `prompt_cache_key` so follow-ups are routed back to the cache they filled. `false` keeps the previous layout. **May change the assistant's replies** — see [Prompt Caching](#prompt-caching). |
 | `log_token_usage` | boolean | `false` | Log one token-accounting line per reply to the Report view and the log. On OpenAI-style providers this also adds `stream_options.include_usage` to streaming requests, without which those providers report no counts at all. |
