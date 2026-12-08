@@ -574,6 +574,8 @@ The values follow the host, port and token fields above as you edit them.
 A `cmd:`/`file:` token shows as `<token from cmd:>` (or `file:`); it is read
 only when you press a Copy button whose text contains it, so the clipboard
 gets the real token while the dialog never displays it.
+They apply the next time the server starts; saving does not reconfigure a
+server that is already running.
 
 With a `cmd:`/`file:` token, the Claude Code command does not contain the
 token at all (#146). It stores `Authorization: Bearer ${FREECAD_MCP_TOKEN}`,
@@ -586,9 +588,9 @@ the agent, for example:
 FREECAD_MCP_TOKEN="$(secret-tool lookup service freecad-ai-mcp)" claude
 ```
 
-Use it as a shell alias or function, or as the `Exec=` line of a `.desktop`
-file. Only the agent and what it starts see the variable, but that includes
-the shell commands the agent runs for you, so the model could read the token
+Use it in a POSIX shell such as bash or zsh, as an alias, a function or a
+wrapper script (tested on Linux only). Only the agent and what it starts see
+the variable, but that includes the shell commands the agent runs for you, so the model could read the token
 if it went looking. Without the variable, Claude Code warns "Missing
 environment variables" and the server refuses the connection. Gemini CLI and
 Qwen Code document variable expansion only for local servers, so for them the
@@ -597,8 +599,6 @@ text. On Windows there is no launch line; set the variable before starting
 the agent (untested). An unedited Claude Code entry from an older version is
 updated automatically; if you edited yours, "Reset to defaults" brings the
 new form.
-They apply the next time the server starts; saving does not reconfigure a
-server that is already running.
 
 | Agent | Command (as shown with a token set) | Tested |
 |---|---|---|
