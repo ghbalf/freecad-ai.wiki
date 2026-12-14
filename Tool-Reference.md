@@ -9,6 +9,17 @@ Tools are organized into six categories:
 - [Interactive Tools](#interactive-tools) -- select geometry in the viewport
 - [Viewport Tools](#viewport-tools) -- camera, screenshots, zoom
 
+## Angles
+
+Every tool reads angles the same way:
+
+- A plain number is in **degrees**: `"end_angle": 90`, `"rotate_angle": 45`.
+- `angle_unit: "rad"` switches all plain-number angles in that call to radians.
+- A string with its own unit always uses that unit: `"90 deg"`, `"90°"`, `"1.5708 rad"`.
+- An angle that can't be read fails the call with a message.
+
+The tools that take angles: `create_sketch` (arcs, `Angle` constraints), `edit_sketch` (the same), `revolve_sketch`, `transform_object`, `duplicate_object`, `polar_pattern` and `multi_transform` (polar steps). **This rule ships with the release after v0.35.0-alpha.** In v0.35.0-alpha and earlier there is no `angle_unit`, and arc angles and `Angle` constraint values are radians while all other angles are degrees.
+
 ---
 
 ## Modeling Tools
@@ -101,6 +112,7 @@ Create a 2D sketch with geometry (lines, circles, arcs, rectangles) and constrai
 | `offset` | number | No | `0.0` | Offset along the plane normal in mm (e.g., `offset=40` on XY places the sketch at z=40) |
 | `support` | string | No | `""` | Object to attach the sketch to: a solid (used with `face`) or a datum/origin plane object referenced by name. Overrides `plane`. If omitted and a planar face/plane is selected in the viewport, that selection is used. |
 | `face` | string | No | `""` | Planar sub-element of `support` to sketch on, e.g. `Face6` (find names with `list_faces`). Requires `support`. The face must be planar. |
+| `angle_unit` | string | No | `"deg"` | Unit of plain-number angles in this call: `deg` or `rad`. See [Angles](#angles). |
 
 #### Geometry Types
 
@@ -125,9 +137,9 @@ Also accepts `"x"` / `"y"` as aliases for `"cx"` / `"cy"`.
 
 **Arc:**
 ```json
-{"type": "arc", "cx": 0, "cy": 0, "radius": 10, "start_angle": 0, "end_angle": 3.14159}
+{"type": "arc", "cx": 0, "cy": 0, "radius": 10, "start_angle": 0, "end_angle": 180}
 ```
-Angles are in radians. Also accepts `"x"` / `"y"` for center coordinates.
+Angles are in degrees, counter-clockwise from the +X axis (see [Angles](#angles)); the arc runs from `start_angle` to `end_angle`. Also accepts `"x"` / `"y"` for center coordinates.
 
 #### Constraint Format
 
@@ -144,7 +156,7 @@ Each constraint object has a `type` field plus constraint-specific parameters:
 | `first_pos` | Point index on first element (1 = start, 2 = end, 3 = center) |
 | `second` | Index of the second geometry element (for two-element constraints) |
 | `second_pos` | Point index on second element |
-| `value` | Numeric value (for dimensional constraints like Distance, Radius, Angle) |
+| `value` | Numeric value for dimensional constraints: mm for Distance, DistanceX/Y and Radius; degrees for Angle (see [Angles](#angles)) |
 
 **Example -- Full sketch with constraints:**
 ```json
@@ -167,6 +179,7 @@ Each constraint object has a `type` field plus constraint-specific parameters:
 - Always specify `body_name` when creating sketches for PartDesign workflows.
 - The `offset` parameter is critical for pocket operations: placing a sketch at `offset=H` (box height) allows pocketing downward into the solid to create a hollow enclosure with a floor.
 - Constraints with no `first` index are silently skipped to prevent segfaults.
+- The result ends with the sketch's constraint state from FreeCAD: `Fully constrained.`, `Under-constrained (N DOF remaining)` or `Over-constrained`. It also lists each constraint; `Angle` values are shown in degrees.
 - Rectangles and circles auto-generate all necessary constraints (Coincident, Horizontal, Vertical, DistanceX, DistanceY, Radius). Do not add redundant dimensional constraints for these geometry types.
 - If explicit constraints duplicate auto-generated ones (same type and geometry references), the explicit constraint overwrites the auto-generated one.
 - `support`+`face` attach the sketch to a planar face of an existing object (e.g. `support="Box", face="Face6"`). `support` alone attaches to a datum/origin plane by name. With no `support`, the sketch uses the origin `plane` (XY/XZ/YZ) as before, or the current planar-face selection if one exists.
@@ -233,6 +246,7 @@ Modify an existing sketch: add or remove geometry and constraints in a single ca
 | `add_constraints` | array | No | `[]` | Constraints to add (same format as `create_sketch`). Optional `expression` field for binding. |
 | `remove_constraints` | array | No | `[]` | Constraint indices to remove (0-based) |
 | `label` | string | No | `""` | New label for the sketch |
+| `angle_unit` | string | No | `"deg"` | Unit of plain-number angles in this call: `deg` or `rad`. See [Angles](#angles). |
 
 **Example -- resize a rectangle and reposition a circle:**
 ```json
@@ -323,6 +337,7 @@ Revolve a sketch around an axis to create a solid of revolution (vases, bottles,
 | `subtractive` | boolean | No | `false` | If true, use Groove (cut) instead of Revolution (add) |
 | `body_name` | string | No | `""` | Explicit body name |
 | `label` | string | No | `"Revolution"` / `"Groove"` | Display label for the feature |
+| `angle_unit` | string | No | `"deg"` | Unit of plain-number angles in this call: `deg` or `rad`. See [Angles](#angles). |
 
 **Example -- Wine glass profile:**
 ```json
@@ -455,6 +470,7 @@ Move and/or rotate an object. By default (`relative=true`) the change is applied
 | `rotate_axis_z` | number | No | `1.0` | Rotation axis Z component |
 | `rotate_angle` | number | No | `0.0` | Rotation angle in degrees |
 | `relative` | boolean | No | `true` | Relative mode (default): composes onto current placement. `false` = absolute overwrite. |
+| `angle_unit` | string | No | `"deg"` | Unit of plain-number angles in this call: `deg` or `rad`. See [Angles](#angles). |
 
 **Example -- Position a lid (relative, translates from wherever it is):**
 ```json
@@ -506,6 +522,7 @@ Duplicate an object as an **independent, editable copy that preserves its parame
 | `rotate_axis_z` | number | No | `1.0` | Rotation axis Z component for the copy |
 | `rotate_angle` | number | No | `0.0` | Rotation angle for the copy in degrees |
 | `label` | string | No | `""` | Label for the copy (defaults to `<original>_Copy`) |
+| `angle_unit` | string | No | `"deg"` | Unit of plain-number angles in this call: `deg` or `rad`. See [Angles](#angles). |
 
 **Example -- Duplicate a datum line offset 10 mm to make a parallel line:**
 ```json
@@ -672,6 +689,7 @@ Repeat a PartDesign feature in a circular pattern around an axis. The feature mu
 | `angle` | number | No | `360.0` | Total angular span in degrees (360 = full circle) |
 | `occurrences` | integer | **Yes** | -- | Number of occurrences (including the original) |
 | `label` | string | No | `""` | Display label for the pattern |
+| `angle_unit` | string | No | `"deg"` | Unit of plain-number angles in this call: `deg` or `rad`. See [Angles](#angles). |
 
 **Example -- 6 bolt holes around Z:**
 ```json
@@ -725,6 +743,7 @@ Chain multiple transformation steps (linear pattern, polar pattern, mirror) into
 | `feature_names` | array of strings | **Yes** | -- | Feature(s) to transform. Order matters: the last feature should be the most recent in the model tree. Pass multiple related features to transform them as a group. |
 | `transformations` | array of objects | **Yes** | -- | List of transformation steps (see below) |
 | `label` | string | No | `""` | Display label for the MultiTransform |
+| `angle_unit` | string | No | `"deg"` | Unit of plain-number angles in this call: `deg` or `rad`. See [Angles](#angles). |
 
 **Transformation step objects:**
 
