@@ -18,7 +18,7 @@ Every tool reads angles the same way:
 - A string with its own unit always uses that unit: `"90 deg"`, `"90°"`, `"1.5708 rad"`.
 - An angle that can't be read fails the call with a message.
 
-The tools that take angles: `create_sketch` (arcs, `Angle` constraints), `edit_sketch` (the same), `revolve_sketch`, `transform_object`, `duplicate_object`, `polar_pattern` and `multi_transform` (polar steps). **This rule ships with the release after v0.35.0-alpha.** In v0.35.0-alpha and earlier there is no `angle_unit`, and arc angles and `Angle` constraint values are radians while all other angles are degrees.
+The tools that take angles: `create_sketch` (arcs, `Angle` constraints), `edit_sketch` (the same), `revolve_sketch`, `transform_object`, `duplicate_object`, `polar_pattern`, `multi_transform` (polar steps) and `create_hole` (countersink angle). **This rule ships with the release after v0.35.0-alpha.** In v0.35.0-alpha and earlier there is no `angle_unit`, and arc angles and `Angle` constraint values are radians while all other angles are degrees.
 
 ---
 
@@ -325,6 +325,41 @@ Create a pocket (cut) from a sketch into the body's solid. The tool auto-detects
 
 ---
 
+### create_hole
+
+Drill a PartDesign Hole at the centre of every circle in a sketch, optionally with a countersink or counterbore for screw heads. Only the circles' centres matter, not their size. The result is one editable Hole feature, unlike subtracting cylinders and cones. **Added after v0.35.0-alpha** (ships with the next release).
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `sketch_name` | string | **Yes** | -- | Sketch whose circles mark the hole centres |
+| `diameter` | number | **Yes** | -- | Hole diameter in mm |
+| `depth` | number | No | `0` | Depth in mm; `0` drills through all |
+| `head` | string | No | `"none"` | `none`, `countersink` or `counterbore` |
+| `head_diameter` | number | With `head` | `0` | Outer diameter of the countersink or counterbore in mm; must be larger than `diameter` |
+| `head_depth` | number | For counterbore | `0` | Counterbore depth in mm |
+| `countersink_angle` | number | No | `90` | Countersink angle (90° for metric countersunk screws); see [Angles](#angles) |
+| `drill_point` | string | No | `"angled"` | End of a blind hole: `angled` (118°) or `flat` |
+| `body_name` | string | No | the sketch's Body | Explicit body name |
+| `label` | string | No | `"Hole"` | Display label for the hole feature |
+| `angle_unit` | string | No | `"deg"` | `deg` or `rad`, see [Angles](#angles) |
+
+**Example -- two M5 countersunk screw holes through a plate:**
+```json
+{
+  "sketch_name": "ScrewHoles",
+  "diameter": 5.5,
+  "head": "countersink",
+  "head_diameter": 10.4
+}
+```
+
+**Notes:**
+- Put the sketch on the face the holes start from (`create_sketch` with `support` and `face`). Like `pocket_sketch`, the tool tries both directions and keeps the one that removes material, so a sketch on the Body's XY plane under the part also works.
+- A sketch without circles, a missing `head_diameter`/`head_depth`, or a head smaller than the hole fails the call and leaves nothing behind.
+- The result names the number of holes and their sizes, e.g. `2 holes at the circles of 'ScrewHoles', Ø5.5 through all, countersink Ø10.4 × 90°`.
+
+---
+
 ### revolve_sketch
 
 Revolve a sketch around an axis to create a solid of revolution (vases, bottles, wheels, turned parts). Uses PartDesign::Revolution (additive) or PartDesign::Groove (subtractive).
@@ -448,7 +483,7 @@ Perform a boolean operation (fuse, cut, or common/intersection) between two obje
 
 **Notes:**
 - **Between two PartDesign Bodies** (since v0.15.2): a parametric `PartDesign::Boolean` is appended inside the base Body, so the Body remains a top-level, editable object and its sketches/features stay in the tree. Earlier versions used a `Part::Cut`/`Fuse`/`Common`, which claimed the operands as tree children and made the base Body's history appear collapsed and uneditable.
-- **To drill a hole or cut a feature into a single existing solid**, prefer `create_primitive` with `operation="subtractive"` (pass `body_name`) or `pocket_sketch` — this appends the feature inside the Body and keeps the model fully parametric, rather than introducing a separate boolean.
+- **To drill a hole or cut a feature into a single existing solid**, prefer `create_hole` for round and screw holes, otherwise `create_primitive` with `operation="subtractive"` (pass `body_name`) or `pocket_sketch` — this appends the feature inside the Body and keeps the model fully parametric, rather than introducing a separate boolean.
 - For `cut`: `object1` is the base (kept), `object2` is the tool (subtracted).
 - For plain Part objects, the result uses `.Base` and `.Tool` properties (not `.Shape1`/`.Shape2`).
 - The original objects remain in the document but are typically hidden.
@@ -1567,6 +1602,44 @@ Bind an object property to an expression for parametric relationships. Use with 
 
 ---
 
+### import_file
+
+Import a file into the active document; the counterpart of `export_model`. The importer is picked by file extension. **Added after v0.35.0-alpha** (ships with the next release).
+
+| Format | Imported as |
+|--------|-------------|
+| STEP (`.step`, `.stp`) | solids, keeping the file's names and assembly structure |
+| IGES (`.iges`, `.igs`), BREP (`.brep`, `.brp`) | solids (or surfaces, if the file has no solids) |
+| STL, OBJ | a mesh, not a solid |
+| DXF, SVG | 2D shapes, or one sketch with `mode: "sketch"` |
+
+| Parameter | Type | Required | Default | Description |
+|-----------|------|----------|---------|-------------|
+| `filepath` | string | **Yes** | -- | Path of the file |
+| `mode` | string | No | `"shapes"` | For DXF/SVG: `shapes`, or `sketch` for one sketch made from the drawing |
+| `body_name` | string | No | `""` | Body to put the sketch in (`mode: "sketch"` only) |
+| `plane` | string | No | `"XY"` | Origin plane of the Body for the sketch: `XY`, `XZ` or `YZ` |
+| `label` | string | No | `""` | Label for the sketch |
+
+**Example -- a DXF outline as a sketch, ready to pad:**
+```json
+{
+  "filepath": "~/cad/bracket.dxf",
+  "mode": "sketch",
+  "body_name": "Body"
+}
+```
+
+**Notes:**
+- The result says what arrived and its size, e.g. `2 solids, 1125.66 mm³ (42 x 12 x 10 mm)` or `4 lines, 1 circle (60 x 30 mm)`. Check them against the file: a wrong scale or a missing entity shows here first.
+- In the GUI, FreeCAD's DXF importer normally opens an options dialog. The tool switches it off for the import (the `dxfShowDialog` setting) and restores your setting afterwards, so the call never waits for a click.
+- The active document stays the same, although FreeCAD's DXF and SVG importers switch to their target.
+- A mesh (STL, OBJ) can't take PartDesign features or booleans; import a STEP file instead if there is one.
+- Text, dimensions and hatches in a drawing are skipped by FreeCAD's importers.
+- To open a `.FCStd` file, use `open_document`.
+
+---
+
 ### export_model
 
 Export objects to a file in STL, STEP, or IGES format.
@@ -1634,6 +1707,7 @@ Run arbitrary Python code in FreeCAD's Python interpreter. This is the fallback 
 - Errors (exceptions) are caught and returned as the error field.
 - This tool is **not** wrapped in an undo transaction by default. The code itself should manage undo if needed.
 - Use this tool as a last resort when no structured tool covers the operation.
+- After the code runs, successfully or not, the tools return to the document the code ran in, even when the code opened or created another one. If that is impossible (the code closed it), the result ends with `Active document changed: 'A' → 'B'. The next tools act on 'B'.`
 
 ---
 
@@ -1850,6 +1924,7 @@ Save a screenshot of the 3D viewport to a file.
 - Requires an active document with an active 3D view.
 - Supports PNG output. The file extension in `filepath` determines the format.
 - Use `set_view` beforehand to control the camera angle.
+- The result names the document shown: `Screenshot of 'Gear' saved to /tmp/gear.png`.
 
 ---
 
@@ -1881,6 +1956,7 @@ Set the camera to a standard view orientation and optionally adjust zoom and pro
 **Notes:**
 - `fit_all=true` (default) automatically zooms to show all objects.
 - An empty `projection` string leaves the current projection mode unchanged.
+- The result names the document whose view was set: `Set view to front in 'Gear'`.
 
 ---
 
@@ -1902,6 +1978,7 @@ Zoom the viewport to focus on a specific object.
 **Notes:**
 - Selects the object, zooms to fit it, then clears the selection.
 - Useful after creating a feature to quickly inspect it in the viewport.
+- Looks the object up in the visible document, like every other tool, and names it in the result.
 
 ---
 

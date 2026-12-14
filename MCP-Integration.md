@@ -533,6 +533,16 @@ Tool results are returned as MCP content arrays:
 
 If the tool has structured data in `ToolResult.data`, it is appended as a second text content block.
 
+### One Call at a Time
+
+FreeCAD changes its documents only on its main thread, so the server runs tool calls one at a time there. Calls that overlap queue up, and each waits for its own result.
+
+- A call that waits more than **30 s** for the main thread is answered at once with an error and is **not run later**. The error names the call that is still running, e.g. `FreeCAD is still running 'execute_code' (started 95 s ago); this call ('list_documents') was not run. Try again when it has finished.` If no call is running, the main thread is busy with something else, such as a dialog open in the FreeCAD window.
+- A call that has started runs to the end, however long it takes. If the client gives up waiting (its own timeout), the call still finishes and its changes stay in the document. Reconnect, check the document, and don't simply repeat the call.
+- A client hanging up no longer ends FreeCAD. Before the fix, the reply written to the closed connection killed FreeCAD with unsaved documents.
+
+The busy answer and the hang-up fix ship with the release after v0.35.0-alpha.
+
 ## Using FreeCAD AI from an external agent
 
 You can drive FreeCAD from an agent you already run in a terminal or
