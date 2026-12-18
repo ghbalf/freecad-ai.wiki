@@ -353,13 +353,36 @@ the copy you give it
 ([#141](https://github.com/ghbalf/freecad-ai/issues/141); agent-side
 helpers: [#146](https://github.com/ghbalf/freecad-ai/issues/146)).
 
-**Reachability from other machines** is a second, separate switch. The server
-answers only requests whose `Host` header it recognises, which defaults to
-loopback — so binding to a LAN address is not enough on its own. Name the
-addresses clients actually dial under **Allowed Host headers**, or in
-`MCP_ALLOWED_HOSTS`. `*` is refused rather than honoured: without a token,
-that list is the only thing limiting who can reach the server
-([#60](https://github.com/ghbalf/freecad-ai/issues/60)).
+**Reachability from other machines** is a second, separate switch. By
+default the server listens on `127.0.0.1` only, so another computer gets
+"connection refused". It also answers only requests whose `Host` header it
+recognises: loopback names plus the **Server host** address itself.
+
+| Server host | Allowed Host headers | An agent on another machine … |
+|---|---|---|
+| empty (`127.0.0.1`) | empty | gets "connection refused" |
+| the LAN IP, e.g. `192.168.1.50` | empty | works when it dials that IP; gets `403` when it dials a hostname |
+| the LAN IP | the hostnames it dials | works with the IP and those names |
+| `0.0.0.0` | empty | nothing: the server refuses to start and says why in the Report view |
+| `0.0.0.0` | every IP and name agents dial | works with those; anything else gets `403` |
+
+The same settings exist as `MCP_HOST` and `MCP_ALLOWED_HOSTS`. `*` is refused
+rather than honoured: without a token, that list is the only thing limiting
+who can reach the server
+([#60](https://github.com/ghbalf/freecad-ai/issues/60)). Set a token before
+opening the server to a network, and allow the port through the FreeCAD
+machine's firewall.
+
+To check the connection from the agent's machine:
+
+```bash
+curl -i -X POST http://192.168.1.50:3000/mcp -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" -d '{"jsonrpc":"2.0","id":1,"method":"ping"}'
+```
+
+"Connection refused" means the server isn't listening on that address,
+`403` that the `Host` header isn't allowed, `401` that the token is missing
+or wrong, and `200` that the connection works.
 
 Host, port, allowed hosts and the token are all read when the server starts,
 so changing them does not reconfigure a server that is already running — stop
