@@ -18,7 +18,7 @@ Every tool reads angles the same way:
 - A string with its own unit always uses that unit: `"90 deg"`, `"90°"`, `"1.5708 rad"`.
 - An angle that can't be read fails the call with a message.
 
-The tools that take angles: `create_sketch` (arcs, `Angle` constraints), `edit_sketch` (the same), `revolve_sketch`, `transform_object`, `duplicate_object`, `polar_pattern`, `multi_transform` (polar steps) and `create_hole` (countersink angle). **This rule ships with the release after v0.35.0-alpha.** In v0.35.0-alpha and earlier there is no `angle_unit`, and arc angles and `Angle` constraint values are radians while all other angles are degrees.
+The tools that take angles: `create_sketch` (arcs, `Angle` constraints), `edit_sketch` (the same), `revolve_sketch`, `transform_object`, `duplicate_object`, `polar_pattern`, `multi_transform` (polar steps) and `create_hole` (countersink angle). **This rule applies since v0.36.0-alpha.** In v0.35.0-alpha and earlier there is no `angle_unit`, and arc angles and `Angle` constraint values are radians while all other angles are degrees.
 
 ---
 
@@ -327,7 +327,7 @@ Create a pocket (cut) from a sketch into the body's solid. The tool auto-detects
 
 ### create_hole
 
-Drill a PartDesign Hole at the centre of every circle in a sketch, optionally with a countersink or counterbore for screw heads. Only the circles' centres matter, not their size. The result is one editable Hole feature, unlike subtracting cylinders and cones. **Added after v0.35.0-alpha** (ships with the next release).
+Drill a PartDesign Hole at the centre of every circle in a sketch, optionally with a countersink or counterbore for screw heads. Only the circles' centres matter, not their size. The result is one editable Hole feature, unlike subtracting cylinders and cones. *Since v0.36.0-alpha.*
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
@@ -1604,7 +1604,7 @@ Bind an object property to an expression for parametric relationships. Use with 
 
 ### import_file
 
-Import a file into the active document; the counterpart of `export_model`. The importer is picked by file extension. **Added after v0.35.0-alpha** (ships with the next release).
+Import a file into the active document; the counterpart of `export_model`. The importer is picked by file extension. *Since v0.36.0-alpha.*
 
 | Format | Imported as |
 |--------|-------------|

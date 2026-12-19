@@ -187,7 +187,7 @@ The static instructions for Act mode with tools are shown in an editable text fi
 
 Dynamic sections (document state, available skills, AGENTS.md) are always appended automatically and are not shown in this field.
 
-**How a custom prompt is used in each mode** (after v0.35.0-alpha):
+**How a custom prompt is used in each mode** (since v0.36.0-alpha):
 
 - **Act mode with tools:** your text is sent unchanged.
 - **Plan mode, and Act mode without tools:** your `## Mode: …` section is replaced by the one for the current mode, and the API reference, code conventions and response format are added if their headings are missing. Sections you removed therefore come back here, and a short prompt gets about 10,000 characters longer.
