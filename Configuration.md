@@ -219,7 +219,7 @@ already running; stop and restart it from the toolbar toggle.
 |-------|-------------|---------|
 | **Server host** | Address to bind. Deliberately unrestricted, non-loopback addresses included — the field warns about the exposure rather than pretending a restricted input made it safe. `MCP_HOST` overrides. | `127.0.0.1` |
 | **Server port** | Port to listen on. `MCP_PORT` overrides. | `3000` |
-| **Allowed Host headers** | Comma-separated `Host` headers the server answers to. Empty means loopback-only. Naming hosts here is the deliberate opt-in that makes a non-loopback bind reachable — so list the addresses clients actually dial. `*` is **rejected**, not honoured. `MCP_ALLOWED_HOSTS` overrides. | empty |
+| **Allowed Host headers** | Comma-separated `Host` headers the server answers to, **in addition to** the loopback names and the Server host, which are always accepted (up to v0.36.0-alpha the list replaced them). List the addresses and names of this FreeCAD machine as agents on other machines dial it, not the agents' own addresses; with Server host `0.0.0.0` this list is required. A red line under the field names entries that can never match, and a refused request logs its `Host` in the Report view. `*` is **rejected**, not honoured. `MCP_ALLOWED_HOSTS` overrides. | empty |
 | **Bearer token** | When set, every request must carry `Authorization: Bearer <token>`; a missing or wrong token gets `401` with a `WWW-Authenticate: Bearer` challenge (`403` means the `Host` or `Origin` header was rejected, which no token fixes). Empty leaves the server unauthenticated, as it was before this field existed. Must be ASCII — a non-ASCII token stops the server from starting. **Generate** fills in a fresh random token, **Clear** empties it. `MCP_AUTH_TOKEN` overrides. | empty |
 
 **`MCP_HOST`, `MCP_PORT`, `MCP_ALLOWED_HOSTS` and `MCP_AUTH_TOKEN` win over
@@ -729,7 +729,7 @@ compacts at the top-level `context_window`.
 | `mcp_servers` | array | `[]` | List of MCP servers to connect *to*. See MCP Servers below. |
 | `mcp_server_host` | string | `"127.0.0.1"` | Address the built-in MCP server binds to. Non-loopback values are permitted and unguarded — set a bearer token first. `MCP_HOST` overrides. |
 | `mcp_server_port` | integer | `3000` | Port the built-in MCP server listens on. `MCP_PORT` overrides. |
-| `mcp_server_allowed_hosts` | array of strings | `[]` | `Host` headers the server answers to. Empty = loopback only. `"*"` is rejected at start-up, not honoured. `MCP_ALLOWED_HOSTS` overrides. |
+| `mcp_server_allowed_hosts` | array of strings | `[]` | `Host` headers the server answers to, on top of loopback and a concrete `mcp_server_host` (up to v0.36.0-alpha the list replaced them). Empty = loopback and the Server host. `"*"` is rejected at start-up, not honoured. `MCP_ALLOWED_HOSTS` overrides. |
 | `mcp_server_auth_token` | string | `""` | Bearer token required on every MCP request. Empty leaves the server unauthenticated. Must be ASCII — a non-ASCII token fails at start-up rather than on every request. `MCP_AUTH_TOKEN` overrides. |
 | `mcp_server_autostart` | boolean | `false` | Start the built-in MCP server when FreeCAD starts. A failed start is a Report-view warning. |
 | `mcp_agent_recipes` | list | the shipped entries | Commands in the "Connect an external agent" dropdown. Added once, never overwritten by a release; edit it while FreeCAD is closed. See [Using FreeCAD AI from an external agent](MCP-Integration#3-fixing-or-adding-an-agent-command). |

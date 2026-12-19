@@ -356,7 +356,15 @@ helpers: [#146](https://github.com/ghbalf/freecad-ai/issues/146)).
 **Reachability from other machines** is a second, separate switch. By
 default the server listens on `127.0.0.1` only, so another computer gets
 "connection refused". It also answers only requests whose `Host` header it
-recognises: loopback names plus the **Server host** address itself.
+recognises: loopback names plus the **Server host** address itself, plus
+anything listed under **Allowed Host headers**. List the addresses and names
+of the **FreeCAD machine** as agents dial it, separated by commas; the agent
+machine's own address does nothing there. (Up to v0.36.0-alpha, a filled-in
+list *replaced* loopback and the Server host instead of adding to them, so
+list the Server host too on those versions.) A refused request logs one
+Report-view line naming the `Host` that arrived and the list it was compared
+with, and Settings marks entries that can never match, such as two addresses
+joined by a dot instead of a comma (both after v0.36.0-alpha).
 
 | Server host | Allowed Host headers | An agent on another machine … |
 |---|---|---|
