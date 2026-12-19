@@ -364,7 +364,7 @@ list *replaced* loopback and the Server host instead of adding to them, so
 list the Server host too on those versions.) A refused request logs one
 Report-view line naming the `Host` that arrived and the list it was compared
 with, and Settings marks entries that can never match, such as two addresses
-joined by a dot instead of a comma (both after v0.36.0-alpha).
+joined by a dot instead of a comma (both since v0.36.1-alpha).
 
 | Server host | Allowed Host headers | An agent on another machine … |
 |---|---|---|
@@ -619,7 +619,7 @@ The values follow the host, port, allowed-hosts and token fields above as
 you edit them. With **Server host** `0.0.0.0` (or `::`), the URL uses the
 first **Allowed Host headers** entry that isn't a loopback name, the address
 agents on other machines dial; with only loopback names or none, it shows
-`127.0.0.1` (after v0.36.0-alpha; v0.36.0-alpha and earlier always
+`127.0.0.1` (since v0.36.1-alpha; v0.36.0-alpha and earlier always
 show `127.0.0.1` for `0.0.0.0`).
 
 **The box reads only the Settings fields. If `MCP_HOST`, `MCP_PORT`,
