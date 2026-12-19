@@ -222,6 +222,12 @@ already running; stop and restart it from the toolbar toggle.
 | **Allowed Host headers** | Comma-separated `Host` headers the server answers to. Empty means loopback-only. Naming hosts here is the deliberate opt-in that makes a non-loopback bind reachable — so list the addresses clients actually dial. `*` is **rejected**, not honoured. `MCP_ALLOWED_HOSTS` overrides. | empty |
 | **Bearer token** | When set, every request must carry `Authorization: Bearer <token>`; a missing or wrong token gets `401` with a `WWW-Authenticate: Bearer` challenge (`403` means the `Host` or `Origin` header was rejected, which no token fixes). Empty leaves the server unauthenticated, as it was before this field existed. Must be ASCII — a non-ASCII token stops the server from starting. **Generate** fills in a fresh random token, **Clear** empties it. `MCP_AUTH_TOKEN` overrides. | empty |
 
+**`MCP_HOST`, `MCP_PORT`, `MCP_ALLOWED_HOSTS` and `MCP_AUTH_TOKEN` win over
+these fields: when one is set (and not empty) in the environment FreeCAD
+starts from, the server uses it and ignores the field. The dialog does not
+show this. It keeps displaying the field values, and the Connect an external
+agent box builds its URL and commands from them.**
+
 > **The MCP server is unauthenticated by default.** Anything that can reach
 > the address it is bound to can run FreeCAD tools, including arbitrary
 > Python. On the `127.0.0.1` default that means any process on your machine.

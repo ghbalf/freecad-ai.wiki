@@ -366,7 +366,11 @@ recognises: loopback names plus the **Server host** address itself.
 | `0.0.0.0` | empty | nothing: the server refuses to start and says why in the Report view |
 | `0.0.0.0` | every IP and name agents dial | works with those; anything else gets `403` |
 
-The same settings exist as `MCP_HOST` and `MCP_ALLOWED_HOSTS`. `*` is refused
+The same settings exist as `MCP_HOST` and `MCP_ALLOWED_HOSTS`. **When set
+(and not empty), they replace the Server host and Allowed Host headers
+fields at server start; the Settings dialog keeps showing the field values,
+so the table above applies to the variables, not to what the dialog shows.**
+`*` is refused
 rather than honoured: without a token, that list is the only thing limiting
 who can reach the server
 ([#60](https://github.com/ghbalf/freecad-ai/issues/60)). Set a token before
@@ -388,7 +392,7 @@ Host, port, allowed hosts and the token are all read when the server starts,
 so changing them does not reconfigure a server that is already running — stop
 and restart it.
 
-Set `MCP_HOST` / `MCP_PORT` to change the bind address or port if 3000 is taken. You can also start it inside an already-running FreeCAD from the Python console, which is handy when your document is already open:
+Set `MCP_HOST` / `MCP_PORT` to change the bind address or port if 3000 is taken. **They override the Server host and Server port fields in Settings, which keep showing their own values.** You can also start it inside an already-running FreeCAD from the Python console, which is handy when your document is already open:
 
 ```python
 exec(open("/path/to/freecad-ai/mcp_server_http.py").read())
@@ -603,7 +607,19 @@ a Copy button:
   configured by file
 - a dropdown with a ready-made command for one agent at a time
 
-The values follow the host, port and token fields above as you edit them.
+The values follow the host, port, allowed-hosts and token fields above as
+you edit them. With **Server host** `0.0.0.0` (or `::`), the URL uses the
+first **Allowed Host headers** entry that isn't a loopback name, the address
+agents on other machines dial; with only loopback names or none, it shows
+`127.0.0.1` (after v0.36.0-alpha; v0.36.0-alpha and earlier always
+show `127.0.0.1` for `0.0.0.0`).
+
+**The box reads only the Settings fields. If `MCP_HOST`, `MCP_PORT`,
+`MCP_ALLOWED_HOSTS` or `MCP_AUTH_TOKEN` is set in the environment FreeCAD
+was started from, the server uses that value instead of the field, and the
+URL, header and commands in the box can be wrong for the running server.
+Build the URL from the variables in that case.**
+
 A `cmd:`/`file:` token shows as `<token from cmd:>` (or `file:`); it is read
 only when you press a Copy button whose text contains it, so the clipboard
 gets the real token while the dialog never displays it.
