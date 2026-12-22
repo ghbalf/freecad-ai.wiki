@@ -129,6 +129,8 @@ Common parameters: `temperature`, `top_p`, `top_k`, `n`, `presence_penalty`, `fr
 
 **Why per-profile parameters?** Different models have different optimal settings. Gemma 4 recommends `temperature=1.0, top_p=0.95, top_k=64`; most other models work well with `temperature=0.3`; Moonshot/Kimi locks `temperature=1`. Tying the table to the profile rather than to a model name means the same model can be tuned two ways in two profiles, and that **Remove** removes a parameter instead of having it reappear from a shared per-model dict.
 
+**Sending no temperature at all:** the plugin always sends a `temperature`, either your row or the default. Set a `temperature` row to `none` (or leave its value empty) to leave the parameter out of the request. Some models refuse every temperature but one: Mistral's reasoning models, such as `mistral-5-0-nano`, answer anything other than `1.0` with an HTTP 400. Either set the row to `1.0` or to `none` (since v0.37.0-alpha, issue [#199](https://github.com/ghbalf/freecad-ai/issues/199)).
+
 Removing *every* row is a distinct case: a profile with no parameters of its own falls back to the provider's recommended defaults, which is what you will see the next time you open Settings.
 
 Providers can ship recommended defaults (e.g., Moonshot ships with `temperature=0.6, top_p=0.95`). Click **Load Defaults** to reset to these values.
