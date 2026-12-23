@@ -42,6 +42,7 @@ cheap model can sit beside an expensive one.
 | **Vision** | Whether *this profile's* model can process images natively. Auto-detected by **Test Connection**, or ticked by hand. A **Reset** button appears once you override it, returning to the detected value. See [Vision Routing](#vision-routing). |
 | **Compact above** | Compaction threshold for *this profile's* model: older messages are summarised once a conversation on it is estimated above this many tokens. **Use global** (the default) takes the value from Behavior → Limits. Values typed below 4,000 are raised to 4,000. The threshold always comes from the chat profile, even when compaction runs on a utility profile. |
 | **Thinking** | This profile's thinking value, sent to the vendor as typed. **Use global** (the default) follows the Behavior page; **Model default** sends no thinking field; the list offers the vendor's usual levels, and any other value can be typed. See [Setting up thinking for a model](#setting-up-thinking-for-a-model). |
+| **Reasoning in history** | How the model's earlier reasoning is sent back with the conversation. **Auto** (the default) sends it as a thinking chunk inside the message content for Mistral (the Mistral preset, or any profile whose Base URL contains `api.mistral.ai`) and as a `reasoning_content` field for every other provider. **reasoning_content field** and **Thinking chunk in content** force one form for this profile. Change it only if a vendor rejects one form. See [Reasoning in history](#reasoning-in-history). |
 
 Nothing you edit here reaches `config.json` until you press **Save**. Adding,
 renaming, deleting and editing profiles all happen on a working copy, so
@@ -639,6 +640,7 @@ The path is created if it doesn't exist. No migration runs in this mode — you 
       "params": {"temperature": 0.6, "top_p": 0.95},
       "context_window": null,
       "thinking": null,
+      "reasoning_history": null,
       "vision_detected": false,
       "vision_override": null,
       "tools_detected": true,
@@ -710,6 +712,7 @@ compacts at the top-level `context_window`.
 | `profiles.<label>.thinking_detected` | boolean or null | `null` | Result of this profile's thinking probe (Ollama only). Informational; thinking mode is configured by the `thinking` field. |
 | `profiles.<label>.context_window` | integer or null | `null` | Compaction threshold for this profile; `null` = the global `context_window`. Client-side only, never sent to the provider. Read from the active (chat) profile only. |
 | `profiles.<label>.thinking` | string or null | `null` | This profile's thinking value, sent verbatim. `null` = use the global `thinking`. `"default"` = send no thinking field. `"off"`/`"on"`/`"extended"` mean what they mean globally. Surrounding whitespace is stripped; a non-string is ignored with a warning. |
+| `profiles.<label>.reasoning_history` | string or null | `null` | How reasoning goes back in the history (**Reasoning in history** in the UI). `null` = auto: `"content"` for Mistral, `"field"` for everyone else. `"field"` = a top-level `reasoning_content` on the assistant message. `"content"` = a `{"type": "thinking", ...}` chunk at the start of the message content. Any other value is ignored with a warning. |
 | `active_profile` | string | first profile | Label of the profile chat uses. A label that names no profile falls back to the first one rather than raising. |
 | `utility_profiles` | object | `{}` | Maps a utility to a profile label. Keys: `compaction`, `skill_eval`, `tool_optimize`, `rerank`. A missing key means "inherit the active profile", so only real overrides are stored. |
 | `provider_keys` | object | `{}` | Vendor-wide default API keys, keyed by vendor name, used when a profile's own `api_key` is empty. Hand-written only — nothing in the GUI writes here. |
@@ -851,6 +854,31 @@ The **"Strip thinking from conversation history"** checkbox in Settings is a tri
 - For most models, the default auto-detect works correctly.
 
 **Technical detail:** When stripping is active, the `reasoning_content` field is removed from assistant messages in the conversation history before sending to the API. The thinking content is still displayed in the chat UI — only the API payload is affected.
+
+### Reasoning in history
+
+*Added in v0.37.0-alpha (issue [#202](https://github.com/ghbalf/freecad-ai/issues/202)).*
+
+When reasoning is kept, it has to go back to the vendor in a form the vendor accepts, and vendors disagree. Most OpenAI-compatible APIs (DeepSeek, Moonshot, Ollama, …) take a top-level `reasoning_content` field on the assistant message. Mistral's API refuses that field with an HTTP 422 (`extra_forbidden`) and wants the reasoning as a thinking chunk at the start of the message content:
+
+```json
+{"role": "assistant", "content": [
+  {"type": "thinking", "thinking": [{"type": "text", "text": "…"}]},
+  {"type": "text", "text": "The answer."}
+]}
+```
+
+Each profile chooses the form with **Reasoning in history** (Settings → LLM Provider):
+
+| Value | Sends |
+|-------|-------|
+| **Auto** (default) | The thinking chunk for the Mistral preset and any Base URL containing `api.mistral.ai`; the `reasoning_content` field for everyone else |
+| **reasoning_content field** | Always the field |
+| **Thinking chunk in content** | Always the chunk |
+
+Only the request changes: the saved conversation and the chat pane are the same either way. Stripping (above) still wins: stripped reasoning is not sent in any form.
+
+Answers can arrive in either form too. Mistral's reasoning models send the answer itself as a list of thinking and text chunks; the workbench reads both forms for every provider, with no setting (issue [#201](https://github.com/ghbalf/freecad-ai/issues/201)).
 
 ---
 
