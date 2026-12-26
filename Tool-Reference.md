@@ -100,7 +100,7 @@ Create a PartDesign primitive feature (Box, Cylinder, Sphere, Cone, or Torus) in
 
 ### create_sketch
 
-Create a 2D sketch with geometry (lines, circles, arcs, rectangles) and constraints. Sketches are the foundation of PartDesign workflows -- they define 2D profiles that get extruded, pocketed, revolved, etc.
+Create a 2D sketch with geometry (lines, circles, arcs, rectangles, polygons, B-splines) and constraints. Sketches are the foundation of PartDesign workflows -- they define 2D profiles that get extruded, pocketed, revolved, etc.
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
@@ -109,9 +109,9 @@ Create a 2D sketch with geometry (lines, circles, arcs, rectangles) and constrai
 | `geometries` | array | No | `[]` | List of geometry objects (see below) |
 | `constraints` | array | No | `[]` | List of Sketcher constraints (see below) |
 | `label` | string | No | `"Sketch"` | Display label for the sketch |
-| `offset` | number | No | `0.0` | Offset along the plane normal in mm (e.g., `offset=40` on XY places the sketch at z=40) |
+| `offset` | number | No | `0.0` | Moves the sketch along its plane's normal, in mm. Normals: XY +Z, XZ −Y, YZ +X, a face or datum plane its own normal. So `offset=40` places an XY sketch at z=40, an XZ sketch at y=−40 and a YZ sketch at x=40. Before v0.37.0-alpha, XZ and YZ sketches in a body moved within their plane instead, and a sketch without a body ignored `plane` and `offset` (issue [#213](https://github.com/ghbalf/freecad-ai/issues/213)). |
 | `support` | string | No | `""` | Object to attach the sketch to: a solid (used with `face`) or a datum/origin plane object referenced by name. Overrides `plane`. If omitted and a planar face/plane is selected in the viewport, that selection is used. |
-| `face` | string | No | `""` | Planar sub-element of `support` to sketch on, e.g. `Face6` (find names with `list_faces`). Requires `support`. The face must be planar. |
+| `face` | string | No | `""` | Planar sub-element of `support` to sketch on, e.g. `Face6` (find names with `list_faces`). Requires `support`. The face must be planar. The sketch origin is not the face centre: the result reports where it is (see the notes). |
 | `angle_unit` | string | No | `"deg"` | Unit of plain-number angles in this call: `deg` or `rad`. See [Angles](#angles). |
 
 #### Geometry Types
@@ -140,6 +140,19 @@ Also accepts `"x"` / `"y"` as aliases for `"cx"` / `"cy"`.
 {"type": "arc", "cx": 0, "cy": 0, "radius": 10, "start_angle": 0, "end_angle": 180}
 ```
 Angles are in degrees, counter-clockwise from the +X axis (see [Angles](#angles)); the arc runs from `start_angle` to `end_angle`. Also accepts `"x"` / `"y"` for center coordinates.
+
+Circles and arcs are placed without constraints. Add `Radius` and centre constraints (`first_pos: 3`, see below) only if the sketch must be fully defined.
+
+**Polygon** (closed straight segments through the points, at least 3, with coincident constraints at the corners):
+```json
+{"type": "polygon", "points": [[0, 0], [40, 0], [40, 20], [10, 30]]}
+```
+
+**B-spline** (a smooth curve through the points; `closed: true` makes a periodic closed profile that pads directly, e.g. a cam or an airfoil):
+```json
+{"type": "bspline", "points": [[60, 0], [0, 80], [-60, 0], [0, -140]], "closed": true}
+```
+An open B-spline needs at least 2 points, a closed one 3. Both types are available in `create_sketch` and `edit_sketch` since v0.37.0-alpha (issue [#215](https://github.com/ghbalf/freecad-ai/issues/215)); before, only `edit_sketch` had `polygon`.
 
 #### Constraint Format
 
@@ -181,7 +194,8 @@ Each constraint object has a `type` field plus constraint-specific parameters:
 - Constraints with no `first` index are silently skipped to prevent segfaults.
 - The result ends with the sketch's constraint state from FreeCAD: `Fully constrained.` or `Under-constrained (N DOF remaining)`. If the sketch doesn't solve, it names the cause FreeCAD reports and the constraints concerned, numbered from 0 like `remove_constraints`: `Malformed constraints: …` (a constraint refers to a point its geometry doesn't have), `Conflicting constraints: …`, `Redundant constraints: …`, or `The solver failed`. Before v0.37.0-alpha every one of these was reported as `Over-constrained` (issue [#211](https://github.com/ghbalf/freecad-ai/issues/211)). The result also lists each constraint; `Angle` values are shown in degrees.
 - **Point numbers** (`first_pos`, `second_pos`): `1` = start, `2` = end, `3` = centre of a circle, arc or ellipse. Geometry `-1` is the sketch's X axis and `-2` its Y axis; point `1` of `-1` is the sketch origin. To centre circle 0 at x=40: `{"type": "DistanceX", "first": -1, "first_pos": 1, "second": 0, "second_pos": 3, "value": 40}`. A centre constraint without `first_pos: 3` is malformed (issue [#210](https://github.com/ghbalf/freecad-ai/issues/210)).
-- Rectangles and circles auto-generate all necessary constraints (Coincident, Horizontal, Vertical, DistanceX, DistanceY, Radius). Do not add redundant dimensional constraints for these geometry types.
+- Rectangles auto-generate their constraints (Coincident, Horizontal, Vertical, DistanceX, DistanceY). Do not add DistanceX/DistanceY for them. Circles and arcs get no constraints.
+- **Where the sketch is:** for anything but a plain XY sketch, the result reports the sketch's origin and its local X/Y axes in global coordinates, for example `Sketch origin (30, 260, -5); local X → (-1, 0, 0), local Y → (0, 0, 1), normal (0, 1, 0)`. A sketch point (u, v) lies at origin + u·X + v·Y. Use it to place geometry on a face. The same values are in `data["placement"]` for every sketch (issue [#214](https://github.com/ghbalf/freecad-ai/issues/214)).
 - If explicit constraints duplicate auto-generated ones (same type and geometry references), the explicit constraint overwrites the auto-generated one.
 - `support`+`face` attach the sketch to a planar face of an existing object (e.g. `support="Box", face="Face6"`). `support` alone attaches to a datum/origin plane by name. With no `support`, the sketch uses the origin `plane` (XY/XZ/YZ) as before, or the current planar-face selection if one exists.
 
@@ -263,7 +277,7 @@ Modify an existing sketch: add or remove geometry and constraints in a single ca
 
 **Notes:**
 - **Best practice:** use `clear_all=true` with complete geometry in `add_geometries` for resize, move, or replace operations. This avoids over-constraint issues.
-- Rectangles and circles auto-generate all necessary constraints. Do not add manual DistanceX/DistanceY/Radius constraints for these.
+- Rectangles auto-generate their constraints; do not add DistanceX/DistanceY for them. Circles and arcs get none.
 - Incremental editing (`remove_geometries` + `add_geometries` without `clear_all`) is error-prone because a rectangle is 4 line segments (indices 0-3) with 10 constraints, not a single object.
 - If explicit constraints duplicate auto-generated ones, the explicit constraint overwrites the auto-generated one.
 - The constraint state and the point numbers work as in `create_sketch`: see its notes.
