@@ -530,7 +530,7 @@ Model names on Workers AI are prefixed with `@cf/`. Not every model in the catal
 
 ### Custom (Any OpenAI-Compatible Endpoint)
 
-Use this for self-hosted models (vLLM, text-generation-inference, LM Studio, etc.) or any endpoint that implements the OpenAI `/chat/completions` API.
+Use this for self-hosted models (vLLM, text-generation-inference, LM Studio, etc.) or any hosted service that implements the OpenAI `/chat/completions` API, including providers that have no preset of their own (see [Providers without a preset](#providers-without-a-preset)).
 
 1. Set **Provider** to **Custom**.
 2. Enter the **Base URL** of your endpoint (e.g., `http://localhost:8000/v1`).
@@ -538,9 +538,25 @@ Use this for self-hosted models (vLLM, text-generation-inference, LM Studio, etc
 4. Enter the **Model** name your endpoint expects.
 5. Click **Test Connection**, then **Save**.
 
-Note: tool calling is disabled for custom providers by default. The assistant will fall back to generating Python code directly instead of using structured tool calls.
+Tool calling is on for custom providers (since v0.19.0-alpha, issue [#38](https://github.com/ghbalf/freecad-ai/issues/38)); most OpenAI-compatible servers support it. If your endpoint has none, set `"tools_detected": false` in the profile in `config.json`, and the assistant falls back to writing Python code instead of calling tools.
 
 > **On v0.14.2-alpha and earlier**, the Custom provider's selector reverted to Anthropic on FreeCAD restart while the URL/Model fields kept their custom values, and switching the dropdown back to Custom then wiped those fields. Fixed in **v0.14.3-alpha** — see [FAQ entry](FAQ#custom-llm-provider-reverts-to-anthropic-after-freecad-restart) and [issue #12](https://github.com/ghbalf/freecad-ai/issues/12).
+
+### Providers without a preset
+
+The provider list is not a list of every service that works. Any provider with an OpenAI-compatible API works through **Custom**: take the base URL (usually ending in `/v1`), an API key and a model name from the provider's own documentation, enter them as above, and click **Test Connection**. Everything else (tools, Model Parameters, thinking, fallback profiles) works the same as with a preset.
+
+**Why some providers have a preset and others don't.** A preset puts a provider into everyone's dropdown, so it reads as a soft recommendation, and users send their designs and prompts there. Before adding one we ask for:
+
+- public API documentation, and a public privacy policy and terms of service;
+- a named operator: the company or person behind the service, and where it is based;
+- how prompts and outputs are handled: whether they are logged, kept or used for training, and which sub-processors (upstream model providers, hosting) receive them;
+- no referral code, revenue share, credits or other payment to this project in return for the preset;
+- if someone proposes their own employer's service, a disclosure that they work there.
+
+Providers that answer these openly get a preset. Proposals that went unanswered, or where the operator or the sub-processors stay unnamed, were closed; that is not a judgment on the service itself, only on what a preset implies. The individual proposals and their discussions are public: see the [closed preset pull requests](https://github.com/ghbalf/freecad-ai/pulls?q=is%3Apr+is%3Aclosed+is%3Aunmerged+preset). If you choose such a provider anyway, use **Custom** and read its privacy policy first.
+
+Want a preset for a provider? Open a pull request (see [CONTRIBUTING.md](https://github.com/ghbalf/freecad-ai/blob/master/CONTRIBUTING.md#new-providers)) and answer the points above in its description.
 
 ---
 
