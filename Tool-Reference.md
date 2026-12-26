@@ -179,7 +179,8 @@ Each constraint object has a `type` field plus constraint-specific parameters:
 - Always specify `body_name` when creating sketches for PartDesign workflows.
 - The `offset` parameter is critical for pocket operations: placing a sketch at `offset=H` (box height) allows pocketing downward into the solid to create a hollow enclosure with a floor.
 - Constraints with no `first` index are silently skipped to prevent segfaults.
-- The result ends with the sketch's constraint state from FreeCAD: `Fully constrained.`, `Under-constrained (N DOF remaining)` or `Over-constrained`. It also lists each constraint; `Angle` values are shown in degrees.
+- The result ends with the sketch's constraint state from FreeCAD: `Fully constrained.` or `Under-constrained (N DOF remaining)`. If the sketch doesn't solve, it names the cause FreeCAD reports and the constraints concerned, numbered from 0 like `remove_constraints`: `Malformed constraints: …` (a constraint refers to a point its geometry doesn't have), `Conflicting constraints: …`, `Redundant constraints: …`, or `The solver failed`. Before v0.37.0-alpha every one of these was reported as `Over-constrained` (issue [#211](https://github.com/ghbalf/freecad-ai/issues/211)). The result also lists each constraint; `Angle` values are shown in degrees.
+- **Point numbers** (`first_pos`, `second_pos`): `1` = start, `2` = end, `3` = centre of a circle, arc or ellipse. Geometry `-1` is the sketch's X axis and `-2` its Y axis; point `1` of `-1` is the sketch origin. To centre circle 0 at x=40: `{"type": "DistanceX", "first": -1, "first_pos": 1, "second": 0, "second_pos": 3, "value": 40}`. A centre constraint without `first_pos: 3` is malformed (issue [#210](https://github.com/ghbalf/freecad-ai/issues/210)).
 - Rectangles and circles auto-generate all necessary constraints (Coincident, Horizontal, Vertical, DistanceX, DistanceY, Radius). Do not add redundant dimensional constraints for these geometry types.
 - If explicit constraints duplicate auto-generated ones (same type and geometry references), the explicit constraint overwrites the auto-generated one.
 - `support`+`face` attach the sketch to a planar face of an existing object (e.g. `support="Box", face="Face6"`). `support` alone attaches to a datum/origin plane by name. With no `support`, the sketch uses the origin `plane` (XY/XZ/YZ) as before, or the current planar-face selection if one exists.
@@ -265,6 +266,7 @@ Modify an existing sketch: add or remove geometry and constraints in a single ca
 - Rectangles and circles auto-generate all necessary constraints. Do not add manual DistanceX/DistanceY/Radius constraints for these.
 - Incremental editing (`remove_geometries` + `add_geometries` without `clear_all`) is error-prone because a rectangle is 4 line segments (indices 0-3) with 10 constraints, not a single object.
 - If explicit constraints duplicate auto-generated ones, the explicit constraint overwrites the auto-generated one.
+- The constraint state and the point numbers work as in `create_sketch`: see its notes.
 
 ---
 

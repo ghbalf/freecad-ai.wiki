@@ -145,6 +145,13 @@ This is fixed in the latest version. The pocket tool now auto-detects direction 
 
 The rule of thumb: **place pocket sketches on the face you want to cut from, not the face you want to keep.**
 
+### The model says what it will do, then stops
+
+In Act mode, some models answer "Let me start by creating …" and end the turn without calling a single tool. In a test (December 2026), Mistral's `mistral-medium-3-5` did this every time with reasoning off; the API itself ended the answer, so the workbench had no tool call to run. Two things helped:
+
+- **Turn reasoning on** for the profile (Settings → LLM Provider → **Thinking**, for example `high`). With reasoning, the same model called tools right away.
+- **Reply "Go ahead."** The model then starts working.
+
 ### Revolution crashes FreeCAD
 
 Revolving a full circle profile (360 degrees) around an axis that passes through the circle can crash FreeCAD. This is a known FreeCAD kernel issue.
